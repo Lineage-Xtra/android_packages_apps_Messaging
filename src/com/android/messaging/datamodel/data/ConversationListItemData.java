@@ -61,6 +61,7 @@ public class ConversationListItemData {
     private String mDraftPreviewContentType;
     private String mDraftSnippetText;
     private boolean mIsArchived;
+    private boolean mIsPinned;
     private String mSubject;
     private String mDraftSubject;
     private String mSnippetSenderFirstName;
@@ -115,6 +116,7 @@ public class ConversationListItemData {
         mSnippetSenderDisplayDestination =
                 cursor.getString(INDEX_SNIPPET_SENDER_DISPLAY_DESTINATION);
         mIsEnterprise = cursor.getInt(INDEX_IS_ENTERPRISE) == 1;
+        mIsPinned = cursor.getInt(INDEX_IS_PINNED) == 1;
     }
 
     public String getConversationId() {
@@ -167,6 +169,10 @@ public class ConversationListItemData {
      */
     public boolean isEnterprise() {
         return mIsEnterprise;
+    }
+
+    public boolean getIsPinned() {
+        return mIsPinned;
     }
 
     public String getParticipantLookupKey() {
@@ -325,7 +331,9 @@ public class ConversationListItemData {
             + DatabaseHelper.PARTICIPANTS_TABLE + '.' + ParticipantColumns.DISPLAY_DESTINATION
             + " as " + ConversationListViewColumns.SNIPPET_SENDER_DISPLAY_DESTINATION + ", "
             + DatabaseHelper.CONVERSATIONS_TABLE + '.' + ConversationColumns.IS_ENTERPRISE
-            + " as " + ConversationListViewColumns.IS_ENTERPRISE;
+            + " as " + ConversationListViewColumns.IS_ENTERPRISE + ", "
+            + DatabaseHelper.CONVERSATIONS_TABLE + ".is_pinned"
+            + " as " + ConversationListViewColumns.IS_PINNED;
 
     private static final String JOIN_PARTICIPANTS =
             " LEFT JOIN " + DatabaseHelper.PARTICIPANTS_TABLE + " ON ("
@@ -382,6 +390,7 @@ public class ConversationListItemData {
         static final String SNIPPET_SENDER_DISPLAY_DESTINATION =
                 "snippet_sender_display_destination";
         static final String IS_ENTERPRISE = ConversationColumns.IS_ENTERPRISE;
+        static final String IS_PINNED = "is_pinned";
     }
 
     public static final String[] PROJECTION = {
@@ -412,6 +421,7 @@ public class ConversationListItemData {
         ConversationListViewColumns.SNIPPET_SENDER_FIRST_NAME,
         ConversationListViewColumns.SNIPPET_SENDER_DISPLAY_DESTINATION,
         ConversationListViewColumns.IS_ENTERPRISE,
+        ConversationListViewColumns.IS_PINNED,
     };
 
     private static final int INDEX_ID = 0;
@@ -441,6 +451,7 @@ public class ConversationListItemData {
     private static final int INDEX_SNIPPET_SENDER_FIRST_NAME = 24;
     private static final int INDEX_SNIPPET_SENDER_DISPLAY_DESTINATION = 25;
     private static final int INDEX_IS_ENTERPRISE = 26;
+    private static final int INDEX_IS_PINNED = 27;
 
     private static final String DIVIDER_TEXT = ", ";
 

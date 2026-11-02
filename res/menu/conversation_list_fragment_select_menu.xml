@@ -21,6 +21,22 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/action_pin"
+        android:icon="@drawable/ic_pin"
+        android:orderInCategory="45"
+        android:title="@string/action_pin"
+        android:iconTint="@android:color/white"
+        app:iconTint="@android:color/white"
+        appcompat:showAsAction="collapseActionView|always"/>
+    <item
+        android:id="@+id/action_unpin"
+        android:icon="@drawable/ic_unpin"
+        android:orderInCategory="46"
+        android:title="@string/action_unpin"
+        android:iconTint="@android:color/white"
+        app:iconTint="@android:color/white"
+        appcompat:showAsAction="collapseActionView|always"/>
+    <item
         android:id="@+id/action_archive"
         android:icon="@drawable/ic_archive_small_dark"
         android:orderInCategory="50"

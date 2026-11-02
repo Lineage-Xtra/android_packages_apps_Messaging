@@ -24,4 +24,8 @@
 
     <!-- Start new chat button on the main screen -->
     <string name="start_chat">Start chat</string>
+
+    <!-- Pin a chat on the main screen -->
+    <string name="action_pin">Pin</string>
+    <string name="action_unpin">Unpin</string>
 </resources>

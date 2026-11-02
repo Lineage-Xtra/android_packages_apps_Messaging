@@ -24,6 +24,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 
 import com.android.messaging.R;
+import com.android.messaging.datamodel.action.UpdateConversationPinAction;
 import com.android.messaging.datamodel.data.ConversationListData;
 import com.android.messaging.datamodel.data.ConversationListItemData;
 import com.android.messaging.util.Assert;
@@ -51,6 +52,8 @@ public class MultiSelectActionModeCallback implements Callback {
         public final CharSequence participantLookupKey;
         public final boolean isGroup;
         public final boolean isArchived;
+        public final boolean isPinned;
+
         public SelectedConversation(ConversationListItemData data) {
             conversationId = data.getConversationId();
             timestamp = data.getTimestamp();
@@ -59,6 +62,7 @@ public class MultiSelectActionModeCallback implements Callback {
             participantLookupKey = data.getParticipantLookupKey();
             isGroup = data.getIsGroup();
             isArchived = data.getIsArchived();
+            isPinned = data.getIsPinned();
         }
     }
 
@@ -69,6 +73,8 @@ public class MultiSelectActionModeCallback implements Callback {
     private MenuItem mUnarchiveMenuItem;
     private MenuItem mAddContactMenuItem;
     private MenuItem mBlockMenuItem;
+    private MenuItem mPinMenuItem;
+    private MenuItem mUnpinMenuItem;
     private boolean mHasInflated;
 
     public MultiSelectActionModeCallback(final Listener listener) {
@@ -84,6 +90,8 @@ public class MultiSelectActionModeCallback implements Callback {
         mUnarchiveMenuItem = menu.findItem(R.id.action_unarchive);
         mAddContactMenuItem = menu.findItem(R.id.action_add_contact);
         mBlockMenuItem = menu.findItem(R.id.action_block);
+        mPinMenuItem = menu.findItem(R.id.action_pin);
+        mUnpinMenuItem = menu.findItem(R.id.action_unpin);
         mHasInflated = true;
         updateActionIconsVisiblity();
         return true;
@@ -99,6 +107,18 @@ public class MultiSelectActionModeCallback implements Callback {
         int itemId = menuItem.getItemId();
         if (itemId == R.id.action_delete) {
             mListener.onActionBarDelete(mSelectedConversations.values());
+            return true;
+        } else if (itemId == R.id.action_pin) {
+            for (final SelectedConversation conv : mSelectedConversations.values()) {
+                UpdateConversationPinAction.pinConversation(conv.conversationId);
+            }
+            mListener.onActionBarHome();
+            return true;
+        } else if (itemId == R.id.action_unpin) {
+            for (final SelectedConversation conv : mSelectedConversations.values()) {
+                UpdateConversationPinAction.unpinConversation(conv.conversationId);
+            }
+            mListener.onActionBarHome();
             return true;
         } else if (itemId == R.id.action_archive) {
             mListener.onActionBarArchive(mSelectedConversations.values(), true);
@@ -172,6 +192,9 @@ public class MultiSelectActionModeCallback implements Callback {
 
         boolean hasCurrentlyArchived = false;
         boolean hasCurrentlyUnarchived = false;
+        boolean hasCurrentlyPinned = false;
+        boolean hasCurrentlyUnpinned = false;
+
         final Iterable<SelectedConversation> conversations = mSelectedConversations.values();
         for (final SelectedConversation conversation : conversations) {
             if (conversation.isArchived) {
@@ -180,13 +203,17 @@ public class MultiSelectActionModeCallback implements Callback {
                 hasCurrentlyUnarchived = true;
             }
 
-            // If we found at least one of each example we don't need to keep looping.
-            if (hasCurrentlyArchived && hasCurrentlyUnarchived) {
-                break;
+            if (conversation.isPinned) {
+                hasCurrentlyPinned = true;
+            } else {
+                hasCurrentlyUnpinned = true;
             }
         }
 
         mArchiveMenuItem.setVisible(hasCurrentlyUnarchived);
         mUnarchiveMenuItem.setVisible(hasCurrentlyArchived);
+
+        mPinMenuItem.setVisible(hasCurrentlyUnpinned);
+        mUnpinMenuItem.setVisible(hasCurrentlyPinned);
     }
 }

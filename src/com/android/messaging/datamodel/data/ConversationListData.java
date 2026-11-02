@@ -46,7 +46,7 @@ public class ConversationListData extends BindableData
     private static final String TAG = LogUtil.BUGLE_DATAMODEL_TAG;
     private static final String BINDING_ID = "bindingId";
     public static final String SORT_ORDER =
-            ConversationListViewColumns.SORT_TIMESTAMP + " DESC";
+            "is_pinned DESC, " + ConversationListViewColumns.SORT_TIMESTAMP + " DESC";
 
     private static final String WHERE_ARCHIVED =
             "(" + ConversationListViewColumns.ARCHIVE_STATUS + " = 1)";

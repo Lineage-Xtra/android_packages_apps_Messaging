@@ -123,6 +123,7 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
     private ViewGroup mSwipeableContent;
     private TextView mConversationNameView;
     private ImageView mWorkProfileIconView;
+    private ImageView mPinIndicatorView;
     private TextView mSnippetTextView;
     private TextView mSubjectTextView;
     private TextView mTimestampTextView;
@@ -151,6 +152,7 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
         mSnippetTextView = findViewById(R.id.conversation_snippet);
         mSubjectTextView = findViewById(R.id.conversation_subject);
         mWorkProfileIconView = findViewById(R.id.work_profile_icon);
+        mPinIndicatorView = findViewById(R.id.pin_indicator);
         mTimestampTextView = findViewById(R.id.conversation_timestamp);
         mContactIconView = findViewById(R.id.conversation_icon);
         mContactCheckmarkView = findViewById(R.id.conversation_checkmark);
@@ -401,6 +403,10 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
         setWorkProfileIcon();
         setContentDescription(buildContentDescription(resources, mData,
                 mConversationNameView.getPaint()));
+
+        // Bind the pin indicator
+        final boolean isPinned = mData.getIsPinned();
+        mPinIndicatorView.setVisibility(isPinned ? View.VISIBLE : View.GONE);
 
         final boolean isDefaultSmsApp = PhoneUtils.getDefault().isDefaultSmsApp();
         // don't show the error state unless we're the default sms app
