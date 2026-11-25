@@ -30,6 +30,7 @@ import android.widget.PopupWindow;
 
 import androidx.annotation.NonNull;
 
+import com.android.messaging.R;
 import com.android.messaging.util.LogUtil;
 import com.android.messaging.util.ThreadUtil;
 import com.android.messaging.util.UiUtils;
@@ -81,8 +82,15 @@ public class PopupTransitionAnimation extends Animation {
         mDestRect = new Rect();
         mPopupRect = new Rect();
         mActionBarRect = new Rect();
-        mActionBarView = viewToAnimate.getRootView().findViewById(
-                androidx.appcompat.R.id.action_bar);
+        final View rootView = viewToAnimate.getRootView();
+        View actionBarView = rootView.findViewById(R.id.conversation_toolbar);
+        if (actionBarView == null) {
+            actionBarView = rootView.findViewById(R.id.toolbar);
+        }
+        if (actionBarView == null) {
+            actionBarView = rootView.findViewById(androidx.appcompat.R.id.action_bar);
+        }
+        mActionBarView = actionBarView;
         mRectEvaluator = RectEvaluatorCompat.create();
         setDuration(UiUtils.MEDIAPICKER_TRANSITION_DURATION);
         setInterpolator(UiUtils.DEFAULT_INTERPOLATOR);
@@ -183,7 +191,11 @@ public class PopupTransitionAnimation extends Animation {
         }
         // Update mDestRect as it may have moved during the animation
         mPopupRect.set(UiUtils.getMeasuredBoundsOnScreen(mPopupRoot));
-        mActionBarRect.set(UiUtils.getMeasuredBoundsOnScreen(mActionBarView));
+        if (mActionBarView != null) {
+            mActionBarRect.set(UiUtils.getMeasuredBoundsOnScreen(mActionBarView));
+        } else {
+            mActionBarRect.set(mPopupRect.left, mPopupRect.top, mPopupRect.right, mPopupRect.top);
+        }
         computeDestRect();
 
         // Update currentRect to the new animated coordinates, and request mPopupRoot to redraw
@@ -206,11 +218,13 @@ public class PopupTransitionAnimation extends Animation {
         // Delay dismissing the popup window to let mViewToAnimate draw under it and reduce the
         // flash
         ThreadUtil.getMainThreadHandler().post(() -> {
-            try {
-                mPopupWindow.dismiss();
-            } catch (IllegalArgumentException e) {
-                // PopupWindow.dismiss() will fire an IllegalArgumentException if the activity
-                // has already ended while we were animating
+            if (mPopupWindow != null) {
+                try {
+                    mPopupWindow.dismiss();
+                } catch (IllegalArgumentException e) {
+                    // PopupWindow.dismiss() will fire an IllegalArgumentException if the activity
+                    // has already ended while we were animating
+                }
             }
             ThreadUtil.getMainThreadHandler().removeCallbacks(mCleanupRunnable);
         });
