@@ -25,6 +25,7 @@ import com.android.messaging.R;
 
 import java.text.SimpleDateFormat;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -92,6 +93,36 @@ public class Dates {
         return getTimeString(time, false /*abbreviated*/, false /*minPeriodToday*/);
     }
 
+    public static CharSequence getMessageSectionDateTimeString(final long time) {
+        final Context context = getContext();
+        final int flags = android.text.format.DateFormat.is24HourFormat(context)
+                ? FORCE_24_HOUR : FORCE_12_HOUR;
+        final ZoneId zone = ZoneId.systemDefault();
+        final LocalDate today = LocalDate.now(zone);
+        final LocalDate msgDate = Instant.ofEpochMilli(time).atZone(zone).toLocalDate();
+        final CharSequence timeText = DateUtils.formatDateTime(
+                context, time, DateUtils.FORMAT_SHOW_TIME | flags);
+        final long daysPassed = getNumberOfDaysPassed(msgDate, today);
+        if (daysPassed <= 1 && !msgDate.isAfter(today)) {
+            final long now = System.currentTimeMillis();
+            final CharSequence relDay = DateUtils.getRelativeTimeSpanString(
+                    now - daysPassed * DAY_IN_MILLIS, now, DateUtils.DAY_IN_MILLIS,
+                    DateUtils.FORMAT_SHOW_DATE);
+            return relDay + " \u2022 " + timeText;
+        }
+        final int dateFlags = DateUtils.FORMAT_SHOW_WEEKDAY
+                | DateUtils.FORMAT_SHOW_DATE
+                | DateUtils.FORMAT_ABBREV_MONTH
+                | (msgDate.getYear() == today.getYear()
+                        ? DateUtils.FORMAT_NO_YEAR : DateUtils.FORMAT_SHOW_YEAR);
+        final CharSequence dateText = DateUtils.formatDateTime(context, time, dateFlags);
+        return dateText + " \u2022 " + timeText;
+    }
+
+    private static long getNumberOfDaysPassed(final LocalDate date1, final LocalDate date2) {
+        return Math.abs(ChronoUnit.DAYS.between(date2, date1));
+    }
+
     public static CharSequence getWidgetTimeString(final long time, final boolean abbreviated) {
         return getTimeString(time, abbreviated, true /*minPeriodToday*/);
     }
@@ -134,8 +165,6 @@ public class Dates {
 
         if (!minPeriodToday && timeDiff < DateUtils.MINUTE_IN_MILLIS) {
             return getLessThanAMinuteOldTimeString(abbreviated);
-        } else if (!minPeriodToday && timeDiff < DateUtils.HOUR_IN_MILLIS) {
-            return getLessThanAnHourOldTimeString(timeDiff, flags);
         } else if (getNumberOfDaysPassed(time, now) == 0) {
             return getTodayTimeStamp(time, flags);
         } else if (timeDiff < DateUtils.WEEK_IN_MILLIS) {
@@ -151,14 +180,6 @@ public class Dates {
             final boolean abbreviated) {
         return getContext().getResources().getText(
                 abbreviated ? R.string.posted_just_now : R.string.posted_now);
-    }
-
-    private static CharSequence getLessThanAnHourOldTimeString(final long timeDiff,
-            final int flags) {
-        final long count = (timeDiff / MINUTE_IN_MILLIS);
-        final String format = getContext().getResources().getQuantityString(
-                R.plurals.num_minutes_ago, (int) count);
-        return String.format(format, count);
     }
 
     private static CharSequence getTodayTimeStamp(final long time, final int flags) {

@@ -1262,6 +1262,12 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
             } else if (data.getShowDownloadMessage() && isReadyToSend) {
                 // Directly download the message on tap
                 retryDownload(data.getMessageId());
+            } else if (!data.getShowResendMessage() && !data.getShowDownloadMessage()) {
+                if (mSelectedMessage != null) {
+                    selectMessage(null);
+                } else if (!data.getIsLastMessage()) {
+                    mAdapter.toggleExpandedTimestampMessage(data.getMessageId());
+                }
             } else {
                 // Let the toast from warnOfMissingActionConditions show and skip
                 // selecting

@@ -36,6 +36,9 @@ import com.android.messaging.util.Dates;
 import com.android.messaging.util.LogUtil;
 import com.google.common.base.Predicate;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -80,6 +83,8 @@ public class ConversationMessageData {
     /** Are we similar enough to the previous/next messages that we can cluster them? */
     private boolean mCanClusterWithPreviousMessage;
     private boolean mCanClusterWithNextMessage;
+    private boolean mShouldShowDateHeader;
+    private boolean mIsLastMessage;
 
     public ConversationMessageData() {
     }
@@ -122,17 +127,35 @@ public class ConversationMessageData {
         mSelfParticipantId = cursor.getString(INDEX_SELF_PARTICIPIANT_ID);
 
         if (!cursor.isFirst() && cursor.moveToPrevious()) {
-            mCanClusterWithPreviousMessage = canClusterWithMessage(cursor);
+            mShouldShowDateHeader = shouldShowDateHeader(cursor);
+            mCanClusterWithPreviousMessage = !mShouldShowDateHeader && canClusterWithMessage(cursor);
             cursor.moveToNext();
         } else {
+            mShouldShowDateHeader = true;
             mCanClusterWithPreviousMessage = false;
         }
         if (!cursor.isLast() && cursor.moveToNext()) {
-            mCanClusterWithNextMessage = canClusterWithMessage(cursor);
+            mCanClusterWithNextMessage = !shouldShowDateHeader(cursor)
+                    && canClusterWithMessage(cursor);
             cursor.moveToPrevious();
+            mIsLastMessage = false;
         } else {
             mCanClusterWithNextMessage = false;
+            mIsLastMessage = true;
         }
+    }
+
+    private boolean shouldShowDateHeader(final Cursor otherCursor) {
+        final long otherTimestamp = otherCursor.getLong(INDEX_RECEIVED_TIMESTAMP);
+        if (Math.abs(mReceivedTimestamp - otherTimestamp) > DateUtils.HOUR_IN_MILLIS) {
+            return true;
+        }
+        final ZoneId zone = ZoneId.systemDefault();
+        final LocalDate currDate = Instant.ofEpochMilli(mReceivedTimestamp).atZone(zone)
+                .toLocalDate();
+        final LocalDate otherDate = Instant.ofEpochMilli(otherTimestamp).atZone(zone)
+                .toLocalDate();
+        return !currDate.equals(otherDate);
     }
 
     private boolean canClusterWithMessage(final Cursor cursor) {
@@ -601,6 +624,18 @@ public class ConversationMessageData {
 
     public boolean getCanClusterWithNextMessage() {
         return mCanClusterWithNextMessage;
+    }
+
+    public boolean getShouldShowDateHeader() {
+        return mShouldShowDateHeader;
+    }
+
+    public boolean getIsLastMessage() {
+        return mIsLastMessage;
+    }
+
+    public String getFormattedDateSectionHeader() {
+        return Dates.getMessageSectionDateTimeString(mReceivedTimestamp).toString();
     }
 
     @NonNull

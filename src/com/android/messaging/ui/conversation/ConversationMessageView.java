@@ -17,6 +17,7 @@
 package com.android.messaging.ui.conversation;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.database.Cursor;
 import android.graphics.Rect;
@@ -37,6 +38,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.ImageView.ScaleType;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -107,12 +109,14 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
     private View mSubjectView;
     private TextView mSubjectLabel;
     private TextView mSubjectText;
-    private View mDeliveredBadge;
+    private TextView mDateHeaderTextView;
+    private ImageView mDeliveredBadge;
     private ViewGroup mMessageMetadataView;
     private ViewGroup mMessageTextAndInfoView;
     private TextView mSimNameView;
 
     private boolean mOneOnOne;
+    private boolean mIsTimestampExpanded;
     private ConversationMessageViewHost mHost;
 
     public ConversationMessageView(final Context context, final AttributeSet attrs) {
@@ -151,6 +155,7 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
         mSubjectView = findViewById(R.id.subject_container);
         mSubjectLabel = mSubjectView.findViewById(R.id.subject_label);
         mSubjectText = mSubjectView.findViewById(R.id.subject_text);
+        mDateHeaderTextView = findViewById(R.id.message_date_header);
         mDeliveredBadge = findViewById(R.id.smsDeliveredBadge);
         mMessageMetadataView = findViewById(R.id.message_metadata);
         mMessageTextAndInfoView = findViewById(R.id.message_text_and_info);
@@ -167,6 +172,15 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
 
         final int unspecifiedMeasureSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
         final int iconMeasureSpec = MeasureSpec.makeMeasureSpec(iconSize, MeasureSpec.EXACTLY);
+
+        int dateHeaderHeight = 0;
+        if (mDateHeaderTextView.getVisibility() == View.VISIBLE) {
+            final int headerWidthSpec = MeasureSpec.makeMeasureSpec(
+                    Math.max(0, horizontalSpace - getPaddingStart() - getPaddingEnd()),
+                    MeasureSpec.EXACTLY);
+            mDateHeaderTextView.measure(headerWidthSpec, unspecifiedMeasureSpec);
+            dateHeaderHeight = mDateHeaderTextView.getMeasuredHeight();
+        }
 
         if (mData.getIsIncoming()) {
             mContactIconView.measure(iconMeasureSpec, iconMeasureSpec);
@@ -187,7 +201,8 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
         final int maxHeight = mData.getIsIncoming()
                 ? Math.max(mContactIconView.getMeasuredHeight(), mMessageBubble.getMeasuredHeight())
                 : mMessageBubble.getMeasuredHeight();
-        setMeasuredDimension(horizontalSpace, maxHeight + getPaddingBottom() + getPaddingTop());
+        setMeasuredDimension(horizontalSpace,
+                dateHeaderHeight + maxHeight + getPaddingBottom() + getPaddingTop());
     }
 
     @Override
@@ -195,11 +210,22 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             final int bottom) {
         final boolean isRtl = AccessibilityUtil.isLayoutRtl(this);
 
+        int topOffset = getPaddingTop();
+        if (mDateHeaderTextView.getVisibility() == View.VISIBLE) {
+            final int headerHeight = mDateHeaderTextView.getMeasuredHeight();
+            mDateHeaderTextView.layout(
+                    getPaddingStart(),
+                    topOffset,
+                    (right - left) - getPaddingEnd(),
+                    topOffset + headerHeight);
+            topOffset += headerHeight;
+        }
+
         final int iconWidth = mData.getIsIncoming() ? mContactIconView.getMeasuredWidth() : 0;
         final int iconHeight = mData.getIsIncoming() ? mContactIconView.getMeasuredHeight() : 0;
         final int iconGap = mData.getIsIncoming() ? getResources()
                 .getDimensionPixelSize(R.dimen.conversation_message_contact_icon_gap) : 0;
-        final int iconTop = getPaddingTop();
+        final int iconTop = topOffset;
         final int contentWidth = (right - left) - iconWidth - iconGap
                 - getPaddingStart() - getPaddingEnd();
         final int contentHeight = mMessageBubble.getMeasuredHeight();
@@ -240,11 +266,17 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
      * @param oneOnOne Whether this is a 1:1 conversation
      */
     public void bind(final Cursor cursor, final boolean oneOnOne, final String selectedMessageId) {
+        bind(cursor, oneOnOne, selectedMessageId, null);
+    }
+
+    public void bind(final Cursor cursor, final boolean oneOnOne, final String selectedMessageId,
+            final String expandedTimestampMessageId) {
         mOneOnOne = oneOnOne;
 
         // Update our UI model
         mData.bind(cursor);
         setSelected(TextUtils.equals(mData.getMessageId(), selectedMessageId));
+        mIsTimestampExpanded = TextUtils.equals(mData.getMessageId(), expandedTimestampMessageId);
 
         // Update text and image content for the view.
         updateViewContent();
@@ -369,7 +401,7 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             case MessageData.BUGLE_STATUS_OUTGOING_DELIVERED:
             case MessageData.BUGLE_STATUS_INCOMING_COMPLETE:
             default:
-                if (!mData.getCanClusterWithNextMessage()) {
+                if (mData.getIsLastMessage() || mIsTimestampExpanded) {
                     statusText = mData.getFormattedReceivedTimeStamp();
                 }
                 break;
@@ -422,9 +454,14 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             mStatusTextView.setVisibility(View.GONE);
         }
 
-        final boolean deliveredBadgeVisible =
-                mData.getStatus() == MessageData.BUGLE_STATUS_OUTGOING_DELIVERED;
-        mDeliveredBadge.setVisibility(deliveredBadgeVisible ? View.VISIBLE : View.GONE);
+        if (mData.getShouldShowDateHeader()) {
+            mDateHeaderTextView.setText(mData.getFormattedDateSectionHeader());
+            mDateHeaderTextView.setVisibility(View.VISIBLE);
+        } else {
+            mDateHeaderTextView.setVisibility(View.GONE);
+        }
+
+        final boolean deliveredBadgeVisible = updateOutgoingStatusBadge();
 
         // Update the sim indicator.
         final boolean showSimIconAsIncoming = mData.getIsIncoming() &&
@@ -834,7 +871,8 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             description.append(mSimNameView.getText());
         }
 
-        if (mDeliveredBadge.getVisibility() == View.VISIBLE) {
+        if (mDeliveredBadge.getVisibility() == View.VISIBLE
+                && mData.getStatus() == MessageData.BUGLE_STATUS_OUTGOING_DELIVERED) {
             description.append(separator);
             description.append(res.getString(R.string.delivered_status_content_description));
         }
@@ -974,6 +1012,67 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
         mSenderNameTextView.setTextColor(getResources().getColor(timestampColorResId, theme));
     }
 
+    private boolean updateOutgoingStatusBadge() {
+        if (mData.getIsIncoming()) {
+            mDeliveredBadge.setVisibility(View.GONE);
+            return false;
+        }
+        final int status = mData.getStatus();
+        final Resources.Theme theme = getContext().getTheme();
+        final Resources res = getResources();
+        int iconRes = 0;
+        int tintColorRes = R.color.timestamp_text_outgoing;
+        final boolean showCompletionBadge =
+                mData.getIsLastMessage() || mIsTimestampExpanded || isSelected();
+        switch (status) {
+            case MessageData.BUGLE_STATUS_OUTGOING_YET_TO_SEND:
+            case MessageData.BUGLE_STATUS_OUTGOING_SENDING:
+            case MessageData.BUGLE_STATUS_OUTGOING_RESENDING:
+            case MessageData.BUGLE_STATUS_OUTGOING_AWAITING_RETRY:
+                iconRes = R.drawable.ic_message_sending;
+                break;
+
+            case MessageData.BUGLE_STATUS_OUTGOING_DELIVERED:
+                if (showCompletionBadge) {
+                    iconRes = R.drawable.ic_message_delivered_double;
+                    tintColorRes = R.color.primary_color;
+                }
+                break;
+
+            case MessageData.BUGLE_STATUS_OUTGOING_COMPLETE:
+                if (showCompletionBadge) {
+                    iconRes = R.drawable.ic_message_delivered;
+                }
+                break;
+
+            case MessageData.BUGLE_STATUS_OUTGOING_FAILED_EMERGENCY_NUMBER:
+                iconRes = R.drawable.ic_message_failed;
+                tintColorRes = R.color.timestamp_text_failed;
+                break;
+
+            case MessageData.BUGLE_STATUS_OUTGOING_FAILED:
+                if (PhoneUtils.getDefault().isDefaultSmsApp()) {
+                    iconRes = R.drawable.ic_message_failed;
+                    tintColorRes = R.color.timestamp_text_failed;
+                } else if (showCompletionBadge) {
+                    iconRes = R.drawable.ic_message_delivered;
+                }
+                break;
+
+            default:
+                break;
+        }
+        if (iconRes == 0) {
+            mDeliveredBadge.setVisibility(View.GONE);
+            return false;
+        }
+        mDeliveredBadge.setImageResource(iconRes);
+        mDeliveredBadge.setImageTintList(
+                ColorStateList.valueOf(res.getColor(tintColorRes, theme)));
+        mDeliveredBadge.setVisibility(View.VISIBLE);
+        return true;
+    }
+
     /**
      * If we don't know the size of the image, we want to show it in a fixed-sized frame to
      * avoid janks when the image is loaded and resized. Otherwise, we can set the imageview to
@@ -1013,6 +1112,8 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             // Currently the only object that would make a tag of a string is a youtube preview
             // image
             UIIntents.get().launchBrowserForUrl(getContext(), (String) tag);
+        } else if (view == mMessageTextView) {
+            performClick();
         }
     }
 

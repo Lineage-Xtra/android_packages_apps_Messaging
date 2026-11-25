@@ -19,6 +19,7 @@ package com.android.messaging.ui.conversation;
 import android.content.Context;
 import android.database.Cursor;
 import androidx.recyclerview.widget.RecyclerView;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -42,6 +43,7 @@ public class ConversationMessageAdapter extends
     private final View.OnLongClickListener mViewLongClickListener;
     private boolean mOneOnOne;
     private String mSelectedMessageId;
+    private String mExpandedTimestampMessageId;
 
     public ConversationMessageAdapter(final Context context, final Cursor cursor,
         final ConversationMessageViewHost host,
@@ -62,7 +64,8 @@ public class ConversationMessageAdapter extends
         Assert.isTrue(holder.mView instanceof ConversationMessageView);
         final ConversationMessageView conversationMessageView =
                 (ConversationMessageView) holder.mView;
-        conversationMessageView.bind(cursor, mOneOnOne, mSelectedMessageId);
+        conversationMessageView.bind(cursor, mOneOnOne, mSelectedMessageId,
+                mExpandedTimestampMessageId);
     }
 
     @Override
@@ -79,6 +82,15 @@ public class ConversationMessageAdapter extends
 
     public void setSelectedMessage(final String messageId) {
         mSelectedMessageId = messageId;
+        notifyDataSetChanged();
+    }
+
+    public void toggleExpandedTimestampMessage(final String messageId) {
+        if (TextUtils.equals(mExpandedTimestampMessageId, messageId)) {
+            mExpandedTimestampMessageId = null;
+        } else {
+            mExpandedTimestampMessageId = messageId;
+        }
         notifyDataSetChanged();
     }
 
