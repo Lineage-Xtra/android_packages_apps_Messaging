@@ -43,8 +43,8 @@ public class MediaPickerPanel extends ViewGroup {
      */
     private static final long TOUCH_RECAPTURE_WINDOW_MS = 500L;
 
-    // The two view components to layout
-    private LinearLayout mTabStrip;
+    // The two view components to layout: top sheet header (drag handle + tabs) and ViewPager
+    private View mHeader;
     private boolean mFullScreenOnly;
     private PagingAwareViewPager mViewPager;
 
@@ -96,7 +96,7 @@ public class MediaPickerPanel extends ViewGroup {
     @Override
     protected void onFinishInflate() {
         super.onFinishInflate();
-        mTabStrip = findViewById(R.id.mediapicker_tabstrip);
+        mHeader = findViewById(R.id.mediapicker_header);
         mViewPager = findViewById(R.id.mediapicker_view_pager);
         mTouchHandler = new TouchHandler();
         setOnTouchListener(mTouchHandler);
@@ -129,7 +129,7 @@ public class MediaPickerPanel extends ViewGroup {
         }
         int desiredHeight = Math.min(mCurrentDesiredHeight, requestedHeight);
         if (mExpanded && desiredHeight == 0) {
-            // If we want to be shown, we have to have a non-0 height.  Returning a height of 0 will
+            // If we want to be shown, we have to have a non-0 height. Returning a height of 0 will
             // cause the framework to abort the animation from 0, so we must always have some
             // height once we start expanding
             desiredHeight = 1;
@@ -138,22 +138,12 @@ public class MediaPickerPanel extends ViewGroup {
             mViewPager.setAdapter(null);
         }
 
-        measureChild(mTabStrip, widthMeasureSpec, heightMeasureSpec);
+        measureChild(mHeader, widthMeasureSpec, heightMeasureSpec);
+        final int headerHeight = mHeader.getMeasuredHeight();
 
-        int tabStripHeight;
-        if (requiresFullScreen()) {
-            // Ensure that the tab strip is always visible, even in full screen.
-            tabStripHeight = mTabStrip.getMeasuredHeight();
-        } else {
-            // Slide out the tab strip at the end of the animation to full screen.
-            tabStripHeight = Math.min(mTabStrip.getMeasuredHeight(),
-                    requestedHeight - desiredHeight);
-        }
-
-        // If we are animating and have an interim desired height, use the default height. We can't
-        // take the max here as on some devices the mDefaultViewPagerHeight may be too big in
-        // landscape mode after animation.
-        final int tabAdjustedDesiredHeight = desiredHeight - tabStripHeight;
+        // Keep the top drag handle and pill tab bar pinned at the top of the sheet while
+        // the view pager expands or collapses beneath it.
+        final int tabAdjustedDesiredHeight = desiredHeight - headerHeight;
         final int viewPagerHeight =
                 tabAdjustedDesiredHeight <= 1 ? mDefaultViewPagerHeight : tabAdjustedDesiredHeight;
 
@@ -166,14 +156,10 @@ public class MediaPickerPanel extends ViewGroup {
     @Override
     protected void onLayout(final boolean changed, final int left, final int top, final int right,
             final int bottom) {
-        int y = top;
         final int width = right - left;
-
-        final int viewPagerHeight = mViewPager.getMeasuredHeight();
-        mViewPager.layout(0, y, width, y + viewPagerHeight);
-        y += viewPagerHeight;
-
-        mTabStrip.layout(0, y, width, y + mTabStrip.getMeasuredHeight());
+        final int headerHeight = mHeader.getMeasuredHeight();
+        mHeader.layout(0, 0, width, headerHeight);
+        mViewPager.layout(0, headerHeight, width, headerHeight + mViewPager.getMeasuredHeight());
     }
 
     void onChooserChanged() {
@@ -303,9 +289,13 @@ public class MediaPickerPanel extends ViewGroup {
      * @return The minimum total height of the view
      */
     private int measureHeight() {
-        final int measureSpec = MeasureSpec.makeMeasureSpec(Integer.MAX_VALUE, MeasureSpec.AT_MOST);
-        measureChild(mTabStrip, measureSpec, measureSpec);
-        return mDefaultViewPagerHeight + mTabStrip.getMeasuredHeight();
+        final int widthSpec = MeasureSpec.makeMeasureSpec(
+                getMeasuredWidth() > 0 ? getMeasuredWidth()
+                        : getResources().getDisplayMetrics().widthPixels,
+                MeasureSpec.EXACTLY);
+        final int heightSpec = MeasureSpec.makeMeasureSpec(Integer.MAX_VALUE, MeasureSpec.AT_MOST);
+        measureChild(mHeader, widthSpec, heightSpec);
+        return mDefaultViewPagerHeight + mHeader.getMeasuredHeight();
     }
 
     /**

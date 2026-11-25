@@ -99,6 +99,11 @@ class ContactMediaChooser extends MediaChooser {
     }
 
     @Override
+    int getTabTitleResource() {
+        return R.string.mediapicker_tab_contact;
+    }
+
+    @Override
     int getActionBarTitleResId() {
         return R.string.mediapicker_contact_title;
     }

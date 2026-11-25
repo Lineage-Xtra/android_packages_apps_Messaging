@@ -40,4 +40,14 @@
     <string name="emoji_backspace_content_description">Backspace</string>
     <string name="remove_attachment_content_description">Remove attachment</string>
     <string name="audio_record_cancel_content_description">Discard recording</string>
+    <string name="mediapicker_tab_camera">Camera</string>
+    <string name="mediapicker_tab_gallery">Gallery</string>
+    <string name="mediapicker_tab_audio">Audio</string>
+    <string name="mediapicker_tab_contact">Contact</string>
+    <string name="mediapicker_gallery_browse">Browse</string>
+    <string name="mediapicker_gallery_allow_access">Allow access</string>
+    <string name="mediapicker_gallery_open_picker">Photo Picker</string>
+    <string name="mediapicker_gallery_permission_prompt">Allow photo &amp; video access to browse recent media here</string>
+    <string name="mediapicker_gallery_partial_banner">Showing selected photos only</string>
+    <string name="mediapicker_gallery_manage">Manage</string>
 </resources>

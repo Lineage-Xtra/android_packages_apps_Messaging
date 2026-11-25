@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Copyright (C) 2015 The Android Open Source Project
+    Copyright (C) 2026 The LineageOS Project
 
     Licensed under the Apache License, Version 2.0 (the "License");
     you may not use this file except in compliance with the License.
@@ -16,9 +17,43 @@
 -->
 
 <!-- android:contentDescription is set in code -->
-<ImageButton xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="48dp"
-    android:layout_height="48dp"
-    android:background="@drawable/mediapicker_tab_button_background"
-    android:contentDescription="@null">
-</ImageButton>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:paddingTop="4dp"
+    android:paddingBottom="6dp"
+    android:background="@null"
+    android:clickable="true"
+    android:focusable="true">
+
+    <FrameLayout
+        android:id="@+id/mediapicker_tab_pill"
+        android:layout_width="56dp"
+        android:layout_height="32dp"
+        android:duplicateParentState="true"
+        android:background="@drawable/bg_mediapicker_tab_pill_m3">
+
+        <ImageView
+            android:id="@+id/mediapicker_tab_icon"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:scaleType="fitCenter"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/mediapicker_tab_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textSize="12sp"
+        android:fontFamily="sans-serif-medium"
+        android:importantForAccessibility="no" />
+
+</LinearLayout>

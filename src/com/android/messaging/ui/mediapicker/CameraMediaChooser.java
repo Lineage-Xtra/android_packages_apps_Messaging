@@ -142,6 +142,11 @@ class CameraMediaChooser extends MediaChooser {
     }
 
     @Override
+    int getTabTitleResource() {
+        return R.string.mediapicker_tab_camera;
+    }
+
+    @Override
     protected void setSelected(final boolean selected) {
         super.setSelected(selected);
         if (selected) {

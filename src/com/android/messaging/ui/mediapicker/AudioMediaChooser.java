@@ -66,6 +66,11 @@ class AudioMediaChooser extends MediaChooser implements
     }
 
     @Override
+    int getTabTitleResource() {
+        return R.string.mediapicker_tab_audio;
+    }
+
+    @Override
     public void onAudioRecorded(final MessagePartData item) {
         mMediaPicker.dispatchItemsSelected(item, true);
     }

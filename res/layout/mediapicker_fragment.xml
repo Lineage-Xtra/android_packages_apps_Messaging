@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Copyright (C) 2015 The Android Open Source Project
+    Copyright (C) 2026 The LineageOS Project
 
     Licensed under the Apache License, Version 2.0 (the "License");
     you may not use this file except in compliance with the License.
@@ -18,17 +19,41 @@
 <com.android.messaging.ui.mediapicker.MediaPickerPanel
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_mediapicker_sheet_m3">
+
+    <LinearLayout
+        android:id="@+id/mediapicker_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="10dp"
+        android:paddingBottom="6dp">
+
+        <View
+            android:id="@+id/mediapicker_drag_handle"
+            android:layout_width="32dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="10dp"
+            android:alpha="0.45"
+            android:background="@drawable/bg_mediapicker_drag_handle_m3"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:id="@+id/mediapicker_tabstrip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:orientation="horizontal"
+            android:gravity="center" />
+    </LinearLayout>
 
     <com.android.messaging.ui.PagingAwareViewPager
         android:id="@+id/mediapicker_view_pager"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="@dimen/mediapicker_default_chooser_height" />
-    <LinearLayout
-        android:id="@+id/mediapicker_tabstrip"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:orientation="horizontal"
-        android:gravity="center" />
+
 </com.android.messaging.ui.mediapicker.MediaPickerPanel>

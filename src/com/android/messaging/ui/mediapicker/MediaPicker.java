@@ -211,10 +211,9 @@ public class MediaPicker extends Fragment implements DraftMessageSubscriptionDat
                 false);
         mMediaPickerPanel.setMediaPicker(this);
         mTabStrip = mMediaPickerPanel.findViewById(R.id.mediapicker_tabstrip);
-        mTabStrip.setBackgroundColor(mThemeColor);
         for (final MediaChooser chooser : mChoosers) {
             chooser.onCreateTabButton(inflater, mTabStrip);
-            final ImageButton tabButton = chooser.getTabButton();
+            final View tabButton = chooser.getTabButton();
             if (tabButton != null) {
                 tabButton.setVisibility(View.GONE); // we make them visible in onViewCreated
                 mTabStrip.addView(tabButton);
@@ -264,7 +263,7 @@ public class MediaPicker extends Fragment implements DraftMessageSubscriptionDat
         for (final MediaChooser chooser : mChoosers) {
             final boolean enabled = (chooser.getSupportedMediaTypes() & mSupportedMediaTypes) !=
                     MEDIA_TYPE_NONE;
-            final ImageButton tabButton = chooser.getTabButton();
+            final View tabButton = chooser.getTabButton();
             if (tabButton != null) {
                 tabButton.setVisibility(enabled ? View.VISIBLE : View.GONE);
             }
@@ -291,9 +290,6 @@ public class MediaPicker extends Fragment implements DraftMessageSubscriptionDat
      */
     public void setConversationThemeColor(final int themeColor) {
         mThemeColor = themeColor;
-        if (mTabStrip != null) {
-            mTabStrip.setBackgroundColor(mThemeColor);
-        }
 
         for (final MediaChooser chooser : mEnabledChoosers) {
             chooser.setThemeColor(mThemeColor);
@@ -411,7 +407,7 @@ public class MediaPicker extends Fragment implements DraftMessageSubscriptionDat
             } else if (mSelectedChooser == chooser) {
                 selectNextChooser = true;
             }
-            final ImageButton tabButton = chooser.getTabButton();
+            final View tabButton = chooser.getTabButton();
             if (tabButton != null) {
                 tabButton.setVisibility(enabled ? View.VISIBLE : View.GONE);
             }

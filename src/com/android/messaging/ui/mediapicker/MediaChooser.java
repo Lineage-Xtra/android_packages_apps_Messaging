@@ -18,12 +18,17 @@
 package com.android.messaging.ui.mediapicker;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.content.res.Resources;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
+import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
+import android.view.animation.OvershootInterpolator;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.fragment.app.FragmentManager;
@@ -50,7 +55,10 @@ abstract class MediaChooser extends BasePagerViewHolder
     protected boolean mOpen;
 
     /** The button to show in the tab strip */
-    private ImageButton mTabButton;
+    private View mTabButton;
+    private View mTabPill;
+    private ImageView mTabIcon;
+    private TextView mTabLabel;
 
     /** Used by subclasses to indicate that no loader is required from the data model in order for
      * this chooser to function.
@@ -69,6 +77,7 @@ abstract class MediaChooser extends BasePagerViewHolder
     }
 
     protected void setSelected(final boolean selected) {
+        final boolean changed = (mSelected != selected);
         mSelected = selected;
         if (selected) {
             // If we're selected, it must be open
@@ -76,20 +85,53 @@ abstract class MediaChooser extends BasePagerViewHolder
         }
         if (mTabButton != null) {
             mTabButton.setSelected(selected);
-            mTabButton.setAlpha(selected ? 1 : 0.5f);
+            if (mTabPill != null) {
+                mTabPill.setSelected(selected);
+                if (changed && selected && mTabPill.isLaidOut()) {
+                    mTabPill.animate().cancel();
+                    mTabPill.setScaleX(0.84f);
+                    mTabPill.animate()
+                            .scaleX(1f)
+                            .setDuration(220)
+                            .setInterpolator(new OvershootInterpolator(1.2f))
+                            .start();
+                } else {
+                    mTabPill.setScaleX(1f);
+                }
+            }
+            final Resources res = mTabButton.getResources();
+            final Resources.Theme theme = mTabButton.getContext().getTheme();
+            if (mTabIcon != null) {
+                final int iconTint = res.getColor(
+                        selected ? R.color.on_primary_container : R.color.text_secondary, theme);
+                mTabIcon.setImageTintList(ColorStateList.valueOf(iconTint));
+            }
+            if (mTabLabel != null) {
+                final int labelColor = res.getColor(
+                        selected ? R.color.text_primary : R.color.text_secondary, theme);
+                mTabLabel.setTextColor(labelColor);
+            }
         }
     }
 
-    ImageButton getTabButton() {
+    View getTabButton() {
         return mTabButton;
     }
 
     void onCreateTabButton(final LayoutInflater inflater, final ViewGroup parent) {
-        mTabButton = (ImageButton) inflater.inflate(
+        mTabButton = inflater.inflate(
                 R.layout.mediapicker_tab_button,
                 parent,
                 false /* addToParent */);
-        mTabButton.setImageResource(getIconResource());
+        mTabPill = mTabButton.findViewById(R.id.mediapicker_tab_pill);
+        mTabIcon = mTabButton.findViewById(R.id.mediapicker_tab_icon);
+        mTabLabel = mTabButton.findViewById(R.id.mediapicker_tab_label);
+        if (mTabIcon != null) {
+            mTabIcon.setImageResource(getIconResource());
+        }
+        if (mTabLabel != null) {
+            mTabLabel.setText(getTabTitleResource());
+        }
         mTabButton.setContentDescription(
                 inflater.getContext().getResources().getString(getIconDescriptionResource()));
         setSelected(mSelected);
@@ -117,6 +159,9 @@ abstract class MediaChooser extends BasePagerViewHolder
 
     /** @return The resource id of the icon for the chooser */
     abstract int getIconResource();
+
+    /** @return The resource id of the short tab label for the chooser */
+    abstract int getTabTitleResource();
 
     /** @return The resource id of the string to use for the accessibility text of the icon */
     abstract int getIconDescriptionResource();
