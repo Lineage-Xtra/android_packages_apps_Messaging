@@ -100,21 +100,28 @@
     <color name="attachment_preview_more_items_text_background">#44000000</color>
 
     <array name="letter_tile_colors">
-        <item>@android:color/system_accent1_300</item>
-        <item>@android:color/system_accent2_300</item>
-        <item>@android:color/system_accent3_300</item>
-        <item>@android:color/system_accent1_400</item>
-        <item>@android:color/system_accent2_400</item>
-        <item>@android:color/system_accent3_400</item>
-        <item>@android:color/system_accent1_500</item>
-        <item>@android:color/system_accent2_500</item>
-        <item>@android:color/system_accent3_500</item>
-        <item>@android:color/system_accent1_600</item>
-        <item>@android:color/system_accent2_600</item>
-        <item>@android:color/system_accent3_600</item>
+        <item>@android:color/system_accent1_100</item>
+        <item>@android:color/system_accent2_100</item>
+        <item>@android:color/system_accent3_100</item>
+        <item>#EADDFB</item>
+        <item>#DCE49B</item>
+        <item>#A8EAFF</item>
+        <item>#FFDAD6</item>
+        <item>#C9EED2</item>
     </array>
 
-    <color name="letter_tile_font_color">#ffffff</color>
+    <array name="letter_tile_font_colors">
+        <item>@android:color/system_accent1_900</item>
+        <item>@android:color/system_accent2_900</item>
+        <item>@android:color/system_accent3_900</item>
+        <item>#3B236E</item>
+        <item>#3B4016</item>
+        <item>#2A3E46</item>
+        <item>#5D1B1A</item>
+        <item>#124424</item>
+    </array>
+
+    <color name="letter_tile_font_color">@color/on_primary_container</color>
 
     <color name="audio_picker_level_primary_color">#29000000</color>
     <color name="audio_record_control_button_stroke">#30000000</color>

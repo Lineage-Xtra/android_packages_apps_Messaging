@@ -18,4 +18,26 @@
     <color name="audio_record_pill_bg">#4B2630</color>
     <color name="audio_record_pill_stroke">#7B4251</color>
     <color name="audio_record_pill_text">#FFD9E2</color>
+
+    <array name="letter_tile_colors">
+        <item>@android:color/system_accent1_700</item>
+        <item>@android:color/system_accent2_700</item>
+        <item>@android:color/system_accent3_700</item>
+        <item>#4B377A</item>
+        <item>#454D1C</item>
+        <item>#194B5C</item>
+        <item>#6B2D2B</item>
+        <item>#1E4F2F</item>
+    </array>
+
+    <array name="letter_tile_font_colors">
+        <item>@android:color/system_accent1_100</item>
+        <item>@android:color/system_accent2_100</item>
+        <item>@android:color/system_accent3_100</item>
+        <item>#EADDFB</item>
+        <item>#DCE49B</item>
+        <item>#A8EAFF</item>
+        <item>#FFDAD6</item>
+        <item>#C9EED2</item>
+    </array>
 </resources>

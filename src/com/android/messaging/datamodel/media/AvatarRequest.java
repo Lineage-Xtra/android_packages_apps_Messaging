@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2015 The Android Open Source Project
- * Copyright (C) 2024 The LineageOS Project
+ * Copyright (C) 2024-2026 The LineageOS Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,10 +21,11 @@ import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Typeface;
-import android.graphics.drawable.VectorDrawable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.text.TextUtils;
 
@@ -43,14 +44,13 @@ import java.io.InputStream;
 import java.util.List;
 
 public class AvatarRequest extends UriImageRequest<AvatarRequestDescriptor> {
-    private static final float SCALING_FACTOR = 1.33f;
+    private static final float SCALING_FACTOR = 1.0f;
 
-    private final TypedArray mColors;
+    private boolean mGeneratedMonogramShape;
 
     public AvatarRequest(final Context context,
             final AvatarRequestDescriptor descriptor) {
         super(context, descriptor);
-        mColors = mContext.getResources().obtainTypedArray(R.array.letter_tile_colors);
     }
 
     @Override
@@ -64,6 +64,11 @@ public class AvatarRequest extends UriImageRequest<AvatarRequestDescriptor> {
         }
     }
 
+    @Override
+    protected boolean shouldCropToCircle(final ImageResource loadedResource) {
+        return super.shouldCropToCircle(loadedResource) && !mGeneratedMonogramShape;
+    }
+
     /**
      * We can load multiple types of images for avatars depending on the uri. The uri should be
      * built by {@link com.android.messaging.util.AvatarUriUtil} which will decide on
@@ -75,6 +80,7 @@ public class AvatarRequest extends UriImageRequest<AvatarRequestDescriptor> {
     protected ImageResource loadMediaInternal(List<MediaRequest<ImageResource>> chainedTasks)
             throws IOException {
         Assert.isNotMainThread();
+        mGeneratedMonogramShape = false;
         String avatarType = AvatarUriUtil.getAvatarType(mDescriptor.uri);
         Bitmap bitmap = null;
         int orientation = ExifInterface.ORIENTATION_NORMAL;
@@ -95,7 +101,7 @@ public class AvatarRequest extends UriImageRequest<AvatarRequestDescriptor> {
 
         final int width = mDescriptor.desiredWidth;
         final int height = mDescriptor.desiredHeight;
-        // Check to see if we already got the bitmap. If not get a fallback avatar
+        // Check to see if we already got the bitmap. If not get a fallback avatar.
         if (bitmap == null) {
             Uri generatedUri = mDescriptor.uri;
             if (isLocalResourceUri) {
@@ -108,10 +114,15 @@ public class AvatarRequest extends UriImageRequest<AvatarRequestDescriptor> {
                 }
             }
 
+            mGeneratedMonogramShape = true;
             avatarType = AvatarUriUtil.getAvatarType(generatedUri);
             if (AvatarUriUtil.TYPE_LETTER_TILE_URI.equals(avatarType)) {
                 final String name = AvatarUriUtil.getName(generatedUri);
-                bitmap = renderLetterTile(name, width, height);
+                if (!TextUtils.isEmpty(name)) {
+                    bitmap = renderLetterTile(name, width, height);
+                } else {
+                    bitmap = renderDefaultAvatar(width, height);
+                }
             } else {
                 bitmap = renderDefaultAvatar(width, height);
             }
@@ -120,39 +131,56 @@ public class AvatarRequest extends UriImageRequest<AvatarRequestDescriptor> {
     }
 
     private Bitmap renderDefaultAvatar(final int width, final int height) {
-        final Bitmap bitmap = getBitmapPool().createOrReuseBitmap(width, height,
-                getBackgroundColor(AvatarUriUtil.getIdentifier(mDescriptor.uri)));
-        final Canvas canvas = new Canvas(bitmap);
-        final VectorDrawable defaultPerson = (VectorDrawable) ResourcesCompat.getDrawable(
-                mContext.getResources(), R.drawable.ic_person_light, mContext.getTheme());
-        float dstWidth = Math.min(defaultPerson.getIntrinsicWidth() * SCALING_FACTOR, width);
-        float dstHeight = Math.min(defaultPerson.getIntrinsicHeight() * SCALING_FACTOR, height);
+        final String identifier = AvatarUriUtil.getIdentifier(mDescriptor.uri);
+        final int[] colors = resolveTileColors(identifier);
 
-        canvas.translate((width - dstWidth) / 2, (height - dstHeight) / 2);
-        defaultPerson.setBounds(0, 0, (int)dstWidth, (int)dstHeight);
-        defaultPerson.draw(canvas);
+        final Bitmap bitmap = getBitmapPool().createOrReuseBitmap(width, height, Color.TRANSPARENT);
+        final Canvas canvas = new Canvas(bitmap);
+        drawCircleBackground(canvas, width, height, colors[0]);
+
+        final Drawable baseDrawable = ResourcesCompat.getDrawable(
+                mContext.getResources(), R.drawable.ic_person_light, mContext.getTheme());
+        if (baseDrawable != null) {
+            final Drawable tintedPerson = baseDrawable.mutate();
+            tintedPerson.setTint(colors[1]);
+            final float dstWidth = Math.min(
+                    tintedPerson.getIntrinsicWidth() * SCALING_FACTOR, width * 0.62f);
+            final float dstHeight = Math.min(
+                    tintedPerson.getIntrinsicHeight() * SCALING_FACTOR, height * 0.62f);
+
+            canvas.save();
+            canvas.translate((width - dstWidth) * 0.5f, (height - dstHeight) * 0.5f);
+            tintedPerson.setBounds(0, 0, Math.round(dstWidth), Math.round(dstHeight));
+            tintedPerson.draw(canvas);
+            canvas.restore();
+        }
 
         return bitmap;
     }
 
     private Bitmap renderLetterTile(final String name, final int width, final int height) {
-        final float halfWidth = width / 2;
-        final float halfHeight = height / 2;
-        final int minOfWidthAndHeight = Math.min(width, height);
-        final Bitmap bitmap = getBitmapPool().createOrReuseBitmap(width, height,
-                getBackgroundColor(AvatarUriUtil.getIdentifier(mDescriptor.uri)));
+        final String identifier = AvatarUriUtil.getIdentifier(mDescriptor.uri);
+        final int[] colors = resolveTileColors(identifier);
+
+        final Bitmap bitmap = getBitmapPool().createOrReuseBitmap(width, height, Color.TRANSPARENT);
+        final Canvas canvas = new Canvas(bitmap);
+        drawCircleBackground(canvas, width, height, colors[0]);
+
         final Resources resources = mContext.getResources();
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        paint.setColor(resources.getColor(R.color.letter_tile_font_color));
+        paint.setColor(colors[1]);
         final float letterToTileRatio = resources.getFraction(R.dimen.letter_to_tile_ratio, 1, 1);
+        final int minOfWidthAndHeight = Math.min(width, height);
         paint.setTextSize(letterToTileRatio * minOfWidthAndHeight);
 
-        final String firstCharString = name.substring(0, 1).toUpperCase();
+        final int firstCodePoint = Character.toUpperCase(name.codePointAt(0));
+        final String firstCharString = new String(Character.toChars(firstCodePoint));
         final Rect textBound = new Rect();
-        paint.getTextBounds(firstCharString, 0, 1, textBound);
+        paint.getTextBounds(firstCharString, 0, firstCharString.length(), textBound);
 
-        final Canvas canvas = new Canvas(bitmap);
+        final float halfWidth = width * 0.5f;
+        final float halfHeight = height * 0.5f;
         final float xOffset = halfWidth - textBound.centerX();
         final float yOffset = halfHeight - textBound.centerY();
         canvas.drawText(firstCharString, xOffset, yOffset, paint);
@@ -160,15 +188,44 @@ public class AvatarRequest extends UriImageRequest<AvatarRequestDescriptor> {
         return bitmap;
     }
 
-    private int getBackgroundColor(final String identifier) {
-        if (!TextUtils.isEmpty(identifier) &&
-                mContext.getResources().getBoolean(R.bool.contact_colors)) {
-            int idcolor = Math.abs(identifier.hashCode()) % mColors.length();
-            return mColors.getColor(idcolor,
-                     mContext.getResources().getColor(R.color.primary_color));
-        } else {
-            return mContext.getResources().getColor(R.color.primary_color);
+    private void drawCircleBackground(final Canvas canvas, final int width, final int height,
+            final int fillColor) {
+        final Paint shapePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        shapePaint.setStyle(Paint.Style.FILL);
+        shapePaint.setColor(fillColor);
+
+        final int minDim = Math.min(width, height);
+        final float inset = minDim > 12 ? 1f : 0.5f;
+        final float cx = width * 0.5f;
+        final float cy = height * 0.5f;
+        final float radius = Math.max(1f, minDim * 0.5f - inset);
+        canvas.drawCircle(cx, cy, radius, shapePaint);
+    }
+
+    private int[] resolveTileColors(final String identifier) {
+        final Resources res = mContext.getResources();
+        final Resources.Theme theme = mContext.getTheme();
+        final int defaultBg = res.getColor(R.color.primary_container, theme);
+        final int defaultFg = res.getColor(R.color.on_primary_container, theme);
+
+        if (!TextUtils.isEmpty(identifier) && res.getBoolean(R.bool.contact_colors)) {
+            final TypedArray bgColors = res.obtainTypedArray(R.array.letter_tile_colors);
+            final TypedArray fgColors = res.obtainTypedArray(R.array.letter_tile_font_colors);
+            try {
+                final int count = Math.min(bgColors.length(), fgColors.length());
+                if (count > 0) {
+                    final int index = (identifier.hashCode() & 0x7fffffff) % count;
+                    return new int[] {
+                            bgColors.getColor(index, defaultBg),
+                            fgColors.getColor(index, defaultFg)
+                    };
+                }
+            } finally {
+                bgColors.recycle();
+                fgColors.recycle();
+            }
         }
+        return new int[] { defaultBg, defaultFg };
     }
 
     @Override

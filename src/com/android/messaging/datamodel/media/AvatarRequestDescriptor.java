@@ -18,8 +18,10 @@
 package com.android.messaging.datamodel.media;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.net.Uri;
 
+import com.android.messaging.Factory;
 import com.android.messaging.util.Assert;
 import com.android.messaging.util.AvatarUriUtil;
 import com.android.messaging.util.ImageUtils;
@@ -45,6 +47,17 @@ public class AvatarRequestDescriptor extends UriImageRequestDescriptor {
                 ImageUtils.DEFAULT_CIRCLE_STROKE_COLOR /* circleStrokeColor */);
         Assert.isTrue(uri == null || UriUtil.isLocalResourceUri(uri) ||
                 AvatarUriUtil.isAvatarUri(uri));
+    }
+
+    @Override
+    public String getKey() {
+        final String baseKey = super.getKey();
+        if (baseKey == null) {
+            return null;
+        }
+        final int nightMode = Factory.get().getApplicationContext().getResources()
+                .getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return baseKey + KEY_PART_DELIMITER + nightMode;
     }
 
     @Override

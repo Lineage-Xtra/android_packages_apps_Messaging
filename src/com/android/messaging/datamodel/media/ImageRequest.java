@@ -212,8 +212,12 @@ public abstract class ImageRequest<D extends ImageRequestDescriptor>
         }
     }
 
+    protected boolean shouldCropToCircle(final ImageResource loadedResource) {
+        return mDescriptor.cropToCircle;
+    }
+
     private ImageResource postProcessOnBitmapResourceLoaded(final ImageResource loadedResource) {
-        if (mDescriptor.cropToCircle && loadedResource instanceof DecodedImageResource) {
+        if (shouldCropToCircle(loadedResource) && loadedResource instanceof DecodedImageResource) {
             final int width = mDescriptor.desiredWidth;
             final int height = mDescriptor.desiredHeight;
             final Bitmap sourceBitmap = loadedResource.getBitmap();
