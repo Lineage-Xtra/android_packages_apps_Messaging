@@ -30,6 +30,10 @@ import com.android.messaging.ui.AsyncImageView.AsyncImageViewDelayLoader;
 import com.android.messaging.ui.conversation.ConversationMessageView.ConversationMessageViewHost;
 import com.android.messaging.util.Assert;
 
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * Provides an interface to expose Conversation Message Cursor data to a UI widget like a
  * RecyclerView.
@@ -42,7 +46,7 @@ public class ConversationMessageAdapter extends
     private final View.OnClickListener mViewClickListener;
     private final View.OnLongClickListener mViewLongClickListener;
     private boolean mOneOnOne;
-    private String mSelectedMessageId;
+    private final Set<String> mSelectedMessageIds = new HashSet<>();
     private String mExpandedTimestampMessageId;
 
     public ConversationMessageAdapter(final Context context, final Cursor cursor,
@@ -64,7 +68,7 @@ public class ConversationMessageAdapter extends
         Assert.isTrue(holder.mView instanceof ConversationMessageView);
         final ConversationMessageView conversationMessageView =
                 (ConversationMessageView) holder.mView;
-        conversationMessageView.bind(cursor, mOneOnOne, mSelectedMessageId,
+        conversationMessageView.bind(cursor, mOneOnOne, mSelectedMessageIds,
                 mExpandedTimestampMessageId);
     }
 
@@ -80,8 +84,11 @@ public class ConversationMessageAdapter extends
                             mViewClickListener, mViewLongClickListener);
     }
 
-    public void setSelectedMessage(final String messageId) {
-        mSelectedMessageId = messageId;
+    public void setSelectedMessages(final Collection<String> selectedMessageIds) {
+        mSelectedMessageIds.clear();
+        if (selectedMessageIds != null) {
+            mSelectedMessageIds.addAll(selectedMessageIds);
+        }
         notifyDataSetChanged();
     }
 

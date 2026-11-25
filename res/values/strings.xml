@@ -188,6 +188,10 @@
     <string name="action_delete_message">Delete</string>
 
     <string name="delete_message_confirmation_dialog_title">Delete this message?</string>
+    <plurals name="delete_messages_confirmation_dialog_title">
+        <item quantity="one">Delete this message?</item>
+        <item quantity="other">Delete these messages?</item>
+    </plurals>
     <string name="delete_message_confirmation_dialog_text">This action cannot be undone.</string>
     <string name="delete_message_confirmation_button">Delete</string>
 

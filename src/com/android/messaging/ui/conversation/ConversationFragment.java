@@ -115,6 +115,9 @@ import com.android.messaging.util.UriUtil;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -170,10 +173,11 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
 
     private ConversationFragmentHost mHost;
 
-    // ConversationMessageView that is currently selected
-    private ConversationMessageView mSelectedMessage;
+    // Ordered map of messageId -> ConversationMessageData snapshots currently selected in ActionMode
+    private final LinkedHashMap<String, ConversationMessageData> mSelectedMessages =
+            new LinkedHashMap<>();
 
-    // Attachment data for the attachment within the selected message that was long pressed
+    // Attachment data for the attachment within the single selected message that was long pressed
     private MessagePartData mSelectedAttachment;
 
     // Normally, as soon as draft message is loaded, we trust the UI state held in
@@ -277,38 +281,88 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
     private final ActionMode.Callback mMessageActionModeCallback = new ActionMode.Callback() {
         @Override
         public boolean onCreateActionMode(final ActionMode actionMode, final Menu menu) {
-            if (mSelectedMessage == null) {
+            if (mSelectedMessages.isEmpty()) {
                 return false;
             }
-            final ConversationMessageData data = mSelectedMessage.getData();
             final MenuInflater menuInflater = getActivity().getMenuInflater();
             menuInflater.inflate(R.menu.conversation_fragment_select_menu, menu);
-            menu.findItem(R.id.action_download).setVisible(data.getShowDownloadMessage());
-            menu.findItem(R.id.action_send).setVisible(data.getShowResendMessage());
-
-            // ShareActionProvider does not work with ActionMode. So we use a normal menu item.
-            menu.findItem(R.id.share_message_menu).setVisible(data.getCanForwardMessage());
-            menu.findItem(R.id.save_attachment).setVisible(mSelectedAttachment != null);
-            menu.findItem(R.id.forward_message_menu).setVisible(data.getCanForwardMessage());
-
-            // TODO: We may want to support copying attachments in the future, but it's
-            // unclear which attachment to pick when we make this context menu at the message level
-            // instead of the part level
-            menu.findItem(R.id.copy_text).setVisible(data.getCanCopyMessageToClipboard());
-
+            updateActionModeMenu(actionMode, menu);
             return true;
         }
 
         @Override
         public boolean onPrepareActionMode(final ActionMode actionMode, final Menu menu) {
+            updateActionModeMenu(actionMode, menu);
             return true;
+        }
+
+        private void updateActionModeMenu(final ActionMode actionMode, final Menu menu) {
+            final int selectedCount = mSelectedMessages.size();
+            if (selectedCount == 0) {
+                return;
+            }
+            actionMode.setTitle(selectedCount > 1 ? String.valueOf(selectedCount) : null);
+            if (menu == null || menu.findItem(R.id.action_delete_message) == null) {
+                return;
+            }
+            if (selectedCount == 1) {
+                final ConversationMessageData data = getSingleSelectedMessage();
+                menu.findItem(R.id.action_download).setVisible(data.getShowDownloadMessage());
+                menu.findItem(R.id.action_send).setVisible(data.getShowResendMessage());
+                // ShareActionProvider does not work with ActionMode. So we use a normal menu item.
+                menu.findItem(R.id.share_message_menu).setVisible(data.getCanForwardMessage());
+                menu.findItem(R.id.save_attachment).setVisible(mSelectedAttachment != null);
+                menu.findItem(R.id.forward_message_menu).setVisible(data.getCanForwardMessage());
+                menu.findItem(R.id.copy_text).setVisible(data.getCanCopyMessageToClipboard());
+                menu.findItem(R.id.details_menu).setVisible(true);
+                menu.findItem(R.id.action_delete_message).setVisible(true);
+            } else {
+                boolean canForwardAny = false;
+                boolean canCopyAny = false;
+                for (final ConversationMessageData data : mSelectedMessages.values()) {
+                    if (data.getCanForwardMessage()) {
+                        canForwardAny = true;
+                    }
+                    if (data.getCanCopyMessageToClipboard()) {
+                        canCopyAny = true;
+                    }
+                }
+                // Multi-select action bar only displays Forward, Delete, and Copy.
+                menu.findItem(R.id.action_download).setVisible(false);
+                menu.findItem(R.id.action_send).setVisible(false);
+                menu.findItem(R.id.share_message_menu).setVisible(false);
+                menu.findItem(R.id.save_attachment).setVisible(false);
+                menu.findItem(R.id.details_menu).setVisible(false);
+                menu.findItem(R.id.forward_message_menu).setVisible(canForwardAny);
+                menu.findItem(R.id.copy_text).setVisible(canCopyAny);
+                menu.findItem(R.id.action_delete_message).setVisible(true);
+            }
         }
 
         @Override
         public boolean onActionItemClicked(final ActionMode actionMode, final MenuItem menuItem) {
-            final ConversationMessageData data = mSelectedMessage.getData();
+            if (mSelectedMessages.isEmpty()) {
+                return false;
+            }
+            final int itemId = menuItem.getItemId();
+            if (itemId == R.id.action_delete_message) {
+                deleteMessages(new ArrayList<>(mSelectedMessages.keySet()));
+                return true;
+            } else if (itemId == R.id.copy_text) {
+                copySelectedMessagesText();
+                mHost.dismissActionMode();
+                return true;
+            } else if (itemId == R.id.forward_message_menu) {
+                forwardSelectedMessages();
+                mHost.dismissActionMode();
+                return true;
+            }
+
+            final ConversationMessageData data = getSingleSelectedMessage();
+            if (data == null) {
+                return false;
+            }
             final String messageId = data.getMessageId();
-            int itemId = menuItem.getItemId();
             if (itemId == R.id.save_attachment) {
                 final SaveAttachmentTask saveAttachmentTask = new SaveAttachmentTask(
                         getActivity());
@@ -321,29 +375,12 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
                     mHost.dismissActionMode();
                 }
                 return true;
-            } else if (itemId == R.id.action_delete_message) {
-                if (mSelectedMessage != null) {
-                    deleteMessage(messageId);
-                }
-                return true;
             } else if (itemId == R.id.action_download) {
-                if (mSelectedMessage != null) {
-                    retryDownload(messageId);
-                    mHost.dismissActionMode();
-                }
+                retryDownload(messageId);
+                mHost.dismissActionMode();
                 return true;
             } else if (itemId == R.id.action_send) {
-                if (mSelectedMessage != null) {
-                    retrySend(messageId);
-                    mHost.dismissActionMode();
-                }
-                return true;
-            } else if (itemId == R.id.copy_text) {
-                Assert.isTrue(data.hasText());
-                final ClipboardManager clipboard = (ClipboardManager) getActivity()
-                        .getSystemService(Context.CLIPBOARD_SERVICE);
-                clipboard.setPrimaryClip(
-                        ClipData.newPlainText(null /* label */, data.getText()));
+                retrySend(messageId);
                 mHost.dismissActionMode();
                 return true;
             } else if (itemId == R.id.details_menu) {
@@ -356,16 +393,41 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
                 shareMessage(data);
                 mHost.dismissActionMode();
                 return true;
-            } else if (itemId == R.id.forward_message_menu) {
-                // TODO: Currently we are forwarding one part at a time, instead of
-                // the entire message. Change this to forwarding the entire message when we
-                // use message-based cursor in conversation.
-                final MessageData message = mBinding.getData().createForwardedMessage(data);
-                UIIntents.get().launchForwardMessageActivity(getActivity(), message);
-                mHost.dismissActionMode();
-                return true;
             }
             return false;
+        }
+
+        private void copySelectedMessagesText() {
+            final StringBuilder sb = new StringBuilder();
+            for (final ConversationMessageData data : getSortedSelectedMessages()) {
+                if (data.getCanCopyMessageToClipboard()) {
+                    final String text = data.getText();
+                    if (!TextUtils.isEmpty(text)) {
+                        if (sb.length() > 0) {
+                            sb.append('\n');
+                        }
+                        sb.append(text);
+                    }
+                }
+            }
+            Assert.isTrue(sb.length() > 0);
+            final ClipboardManager clipboard = (ClipboardManager) getActivity()
+                    .getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText(null /* label */, sb.toString()));
+        }
+
+        private void forwardSelectedMessages() {
+            final List<ConversationMessageData> forwardable = new ArrayList<>();
+            for (final ConversationMessageData data : getSortedSelectedMessages()) {
+                if (data.getCanForwardMessage()) {
+                    forwardable.add(data);
+                }
+            }
+            if (forwardable.isEmpty()) {
+                return;
+            }
+            final MessageData message = mBinding.getData().createForwardedMessage(forwardable);
+            UIIntents.get().launchForwardMessageActivity(getActivity(), message);
         }
 
         private void shareMessage(final ConversationMessageData data) {
@@ -706,22 +768,64 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
                 activity, photoUri, imageBounds, imagesUri);
     }
 
+    private boolean isInMessageSelectionMode() {
+        return !mSelectedMessages.isEmpty();
+    }
+
+    private ConversationMessageData getSingleSelectedMessage() {
+        if (mSelectedMessages.size() != 1) {
+            return null;
+        }
+        return mSelectedMessages.values().iterator().next();
+    }
+
+    private List<ConversationMessageData> getSortedSelectedMessages() {
+        final List<ConversationMessageData> messages = new ArrayList<>(mSelectedMessages.values());
+        Collections.sort(messages,
+                Comparator.comparingLong(ConversationMessageData::getReceivedTimeStamp));
+        return messages;
+    }
+
     private void selectMessage(final ConversationMessageView messageView) {
         selectMessage(messageView, null /* attachment */);
     }
 
     private void selectMessage(final ConversationMessageView messageView,
             final MessagePartData attachment) {
-        mSelectedMessage = messageView;
-        if (mSelectedMessage == null) {
-            mAdapter.setSelectedMessage(null);
+        if (messageView == null) {
+            if (!mSelectedMessages.isEmpty() || mSelectedAttachment != null) {
+                mSelectedMessages.clear();
+                mSelectedAttachment = null;
+                mAdapter.setSelectedMessages(null);
+            }
             mHost.dismissActionMode();
-            mSelectedAttachment = null;
             return;
         }
-        mSelectedAttachment = attachment;
-        mAdapter.setSelectedMessage(messageView.getData().getMessageId());
-        mHost.startActionMode(mMessageActionModeCallback);
+
+        final ConversationMessageData data = messageView.getData();
+        final String messageId = data.getMessageId();
+        final boolean wasInSelectionMode = !mSelectedMessages.isEmpty();
+        if (mSelectedMessages.containsKey(messageId)) {
+            mSelectedMessages.remove(messageId);
+        } else {
+            mSelectedMessages.put(messageId, new ConversationMessageData(data));
+        }
+
+        if (mSelectedMessages.isEmpty()) {
+            mSelectedAttachment = null;
+            mAdapter.setSelectedMessages(null);
+            mHost.dismissActionMode();
+            return;
+        }
+
+        mSelectedAttachment = (mSelectedMessages.size() == 1
+                && mSelectedMessages.containsKey(messageId)) ? attachment : null;
+        mAdapter.setSelectedMessages(mSelectedMessages.keySet());
+        if (!wasInSelectionMode) {
+            mHost.startActionMode(mMessageActionModeCallback);
+        } else {
+            mHost.invalidateActionBar();
+        }
     }
 
     @Override
@@ -957,13 +1061,14 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
     public void onConversationMetadataUpdated(final ConversationData conversationData) {
         mBinding.ensureBound(conversationData);
 
-        if (mSelectedMessage != null && mSelectedAttachment != null) {
+        final ConversationMessageData singleSelected = getSingleSelectedMessage();
+        if (singleSelected != null && mSelectedAttachment != null) {
             // We may have just sent a message and the temp attachment we selected is now gone.
             // and it was replaced with some new attachment.  Since we don't know which one it
             // is we shouldn't reselect it (unless there is just one) In the multi-attachment
             // case we would just deselect the message and allow the user to reselect, otherwise we
             // may act on old temp data and may crash.
-            final List<MessagePartData> currentAttachments = mSelectedMessage.getData().getAttachments();
+            final List<MessagePartData> currentAttachments = singleSelected.getAttachments();
             if (currentAttachments.size() == 1) {
                 mSelectedAttachment = currentAttachments.get(0);
             } else if (!currentAttachments.contains(mSelectedAttachment)) {
@@ -1155,14 +1260,22 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
         }
     }
 
-    void deleteMessage(final String messageId) {
+    void deleteMessages(final List<String> messageIds) {
+        if (messageIds == null || messageIds.isEmpty()) {
+            return;
+        }
         if (isReadyForDeleteAction()) {
             final AlertDialog.Builder builder = new AlertDialog.Builder(getActivity())
-                    .setTitle(R.string.delete_message_confirmation_dialog_title)
+                    .setTitle(getResources().getQuantityString(
+                            R.plurals.delete_messages_confirmation_dialog_title,
+                            messageIds.size()))
                     .setMessage(R.string.delete_message_confirmation_dialog_text)
                     .setPositiveButton(R.string.delete_message_confirmation_button,
-                            (dialog, which) ->
-                                    mBinding.getData().deleteMessage(mBinding, messageId))
+                            (dialog, which) -> {
+                                for (final String messageId : messageIds) {
+                                    mBinding.getData().deleteMessage(mBinding, messageId);
+                                }
+                            })
                     .setNegativeButton(android.R.string.cancel, null);
             builder.setOnDismissListener(dialog -> mHost.dismissActionMode());
             builder.create().show();
@@ -1249,7 +1362,7 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
         if (longPress) {
             selectMessage(messageView, attachment);
             return true;
-        } else if (messageView.getData().getOneClickResendMessage()) {
+        } else if (isInMessageSelectionMode() || messageView.getData().getOneClickResendMessage()) {
             handleMessageClick(messageView);
             return true;
         }
@@ -1266,34 +1379,30 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
     }
 
     private void handleMessageClick(final ConversationMessageView messageView) {
-        if (messageView != mSelectedMessage) {
-            final ConversationMessageData data = messageView.getData();
-            final boolean isReadyToSend = isReadyForAction();
-            if (data.getOneClickResendMessage()) {
-                // Directly resend the message on tap if it's failed
-                retrySend(data.getMessageId());
-                selectMessage(null);
-            } else if (data.getShowResendMessage() && isReadyToSend) {
-                // Select the message to show the resend/download/delete options
-                selectMessage(messageView);
-            } else if (data.getShowDownloadMessage() && isReadyToSend) {
-                // Directly download the message on tap
-                retryDownload(data.getMessageId());
-            } else if (!data.getShowResendMessage() && !data.getShowDownloadMessage()) {
-                if (mSelectedMessage != null) {
-                    selectMessage(null);
-                } else if (!data.getIsLastMessage()) {
-                    mAdapter.toggleExpandedTimestampMessage(data.getMessageId());
-                }
-            } else {
-                // Let the toast from warnOfMissingActionConditions show and skip
-                // selecting
-                warnOfMissingActionConditions(false /*sending*/,
-                        null /*commandToRunAfterActionConditionResolved*/);
-                selectMessage(null);
+        if (isInMessageSelectionMode()) {
+            selectMessage(messageView);
+            return;
+        }
+        final ConversationMessageData data = messageView.getData();
+        final boolean isReadyToSend = isReadyForAction();
+        if (data.getOneClickResendMessage()) {
+            // Directly resend the message on tap if it's failed
+            retrySend(data.getMessageId());
+        } else if (data.getShowResendMessage() && isReadyToSend) {
+            // Select the message to show the resend/download/delete options
+            selectMessage(messageView);
+        } else if (data.getShowDownloadMessage() && isReadyToSend) {
+            // Directly download the message on tap
+            retryDownload(data.getMessageId());
+        } else if (!data.getShowResendMessage() && !data.getShowDownloadMessage()) {
+            if (!data.getIsLastMessage()) {
+                mAdapter.toggleExpandedTimestampMessage(data.getMessageId());
             }
         } else {
-            selectMessage(null);
+            // Let the toast from warnOfMissingActionConditions show and skip
+            // selecting
+            warnOfMissingActionConditions(false /*sending*/,
+                    null /*commandToRunAfterActionConditionResolved*/);
         }
     }
 

@@ -78,6 +78,7 @@ import com.google.common.base.Predicate;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The view for a single entry in a conversation.
@@ -98,6 +99,7 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
     private AsyncImageView mMessageImageView;
     private TextView mMessageTextView;
     private boolean mMessageTextHasLinks;
+    private boolean mIsMultiSelect;
     private boolean mMessageHasYouTubeLink;
     private TextView mStatusTextView;
     private TextView mTitleTextView;
@@ -256,7 +258,7 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
      * @param cursor The cursor from a MessageList that this view is in, pointing to its entry.
      */
     public void bind(final Cursor cursor) {
-        bind(cursor, true, null);
+        bind(cursor, true, (Set<String>) null);
     }
 
     /**
@@ -265,17 +267,20 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
      * @param cursor The cursor from a MessageList that this view is in, pointing to its entry.
      * @param oneOnOne Whether this is a 1:1 conversation
      */
-    public void bind(final Cursor cursor, final boolean oneOnOne, final String selectedMessageId) {
-        bind(cursor, oneOnOne, selectedMessageId, null);
+    public void bind(final Cursor cursor, final boolean oneOnOne,
+            final Set<String> selectedMessageIds) {
+        bind(cursor, oneOnOne, selectedMessageIds, null);
     }
 
-    public void bind(final Cursor cursor, final boolean oneOnOne, final String selectedMessageId,
-            final String expandedTimestampMessageId) {
+    public void bind(final Cursor cursor, final boolean oneOnOne,
+            final Set<String> selectedMessageIds, final String expandedTimestampMessageId) {
         mOneOnOne = oneOnOne;
 
         // Update our UI model
         mData.bind(cursor);
-        setSelected(TextUtils.equals(mData.getMessageId(), selectedMessageId));
+        mIsMultiSelect = selectedMessageIds != null && selectedMessageIds.size() > 1;
+        setSelected(selectedMessageIds != null
+                && selectedMessageIds.contains(mData.getMessageId()));
         mIsTimestampExpanded = TextUtils.equals(mData.getMessageId(), expandedTimestampMessageId);
 
         // Update text and image content for the view.
@@ -344,7 +349,7 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             case MessageData.BUGLE_STATUS_INCOMING_YET_TO_MANUAL_DOWNLOAD:
                 if (!OsUtil.isSecondaryUser()) {
                     titleResId = R.string.message_title_manual_download;
-                    if (isSelected()) {
+                    if (isSelected() && !mIsMultiSelect) {
                         statusResId = R.string.message_status_download_action;
                     } else {
                         statusResId = R.string.message_status_download;
@@ -362,7 +367,7 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             case MessageData.BUGLE_STATUS_INCOMING_DOWNLOAD_FAILED:
                 if (!OsUtil.isSecondaryUser()) {
                     titleResId = R.string.message_title_download_failed;
-                    if (isSelected()) {
+                    if (isSelected() && !mIsMultiSelect) {
                         statusResId = R.string.message_status_download_action;
                     } else {
                         statusResId = R.string.message_status_download;
@@ -387,7 +392,7 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             case MessageData.BUGLE_STATUS_OUTGOING_FAILED:
                 // don't show the error state unless we're the default sms app
                 if (PhoneUtils.getDefault().isDefaultSmsApp()) {
-                    if (isSelected()) {
+                    if (isSelected() && !mIsMultiSelect) {
                         statusResId = R.string.message_status_resend;
                     } else {
                         statusResId = MmsUtils.mapRawStatusToErrorResourceId(
@@ -738,7 +743,7 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
                 textBottomPadding = textBottomPaddingDefault;
                 textLeftPadding = messageTextLeftRightPadding;
                 textRightPadding = messageTextLeftRightPadding;
-                mMessageTextView.setTextIsSelectable(isSelected());
+                mMessageTextView.setTextIsSelectable(isSelected() && !mIsMultiSelect);
             } else {
                 // Attachment(s) only
                 contentLeftPadding = 0;
@@ -765,7 +770,7 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             textTopMargin = 0;
             textTopPadding = textTopPaddingDefault;
             textBottomPadding = textBottomPaddingDefault;
-            mMessageTextView.setTextIsSelectable(isSelected());
+            mMessageTextView.setTextIsSelectable(isSelected() && !mIsMultiSelect);
             textLeftPadding = messageTextLeftRightPadding;
             textRightPadding = messageTextLeftRightPadding;
         }
@@ -1023,7 +1028,7 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
         int iconRes = 0;
         int tintColorRes = R.color.timestamp_text_outgoing;
         final boolean showCompletionBadge =
-                mData.getIsLastMessage() || mIsTimestampExpanded || isSelected();
+                mData.getIsLastMessage() || mIsTimestampExpanded;
         switch (status) {
             case MessageData.BUGLE_STATUS_OUTGOING_YET_TO_SEND:
             case MessageData.BUGLE_STATUS_OUTGOING_SENDING:
@@ -1120,8 +1125,8 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
     @Override
     public boolean onLongClick(final View view) {
         if (view == mMessageTextView) {
-            // Avoid trying to reselect the message
-            if (isSelected()) {
+            // Avoid trying to reselect a single message when inline text selection is active.
+            if (isSelected() && !mIsMultiSelect) {
                 return false;
             }
 

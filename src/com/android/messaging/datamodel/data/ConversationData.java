@@ -55,6 +55,7 @@ import com.android.messaging.util.PhoneUtils;
 import com.android.messaging.widget.WidgetConversationProvider;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class ConversationData extends BindableData {
@@ -670,30 +671,42 @@ public class ConversationData extends BindableData {
      * Create a message to be forwarded from an existing message.
      */
     public MessageData createForwardedMessage(final ConversationMessageData message) {
+        return createForwardedMessage(Collections.singletonList(message));
+    }
+
+    /**
+     * Create a single message combining the parts of one or more forwarded messages.
+     */
+    public MessageData createForwardedMessage(final List<ConversationMessageData> messages) {
         final MessageData forwardedMessage = new MessageData();
+        boolean subjectSet = false;
 
-        final String originalSubject =
-                MmsUtils.cleanseMmsSubject(mContext.getResources(), message.getMmsSubject());
-        if (!TextUtils.isEmpty(originalSubject)) {
-            forwardedMessage.setMmsSubject(
-                    mContext.getResources().getString(R.string.message_fwd, originalSubject));
-        }
-
-        for (final MessagePartData part : message.getParts()) {
-            MessagePartData forwardedPart;
-
-            // Depending on the part type, if it is text, we can directly create a text part;
-            // if it is attachment, then we need to create a pending attachment data out of it, so
-            // that we may persist the attachment locally in the scratch folder when the user picks
-            // a conversation to forward to.
-            if (part.isText()) {
-                forwardedPart = MessagePartData.createTextMessagePart(part.getText());
-            } else {
-                final PendingAttachmentData pendingAttachmentData = PendingAttachmentData
-                        .createPendingAttachmentData(part.getContentType(), part.getContentUri());
-                forwardedPart = pendingAttachmentData;
+        for (final ConversationMessageData message : messages) {
+            if (!subjectSet) {
+                final String originalSubject = MmsUtils.cleanseMmsSubject(
+                        mContext.getResources(), message.getMmsSubject());
+                if (!TextUtils.isEmpty(originalSubject)) {
+                    forwardedMessage.setMmsSubject(
+                            mContext.getResources().getString(R.string.message_fwd, originalSubject));
+                    subjectSet = true;
+                }
             }
-            forwardedMessage.addPart(forwardedPart);
+
+            for (final MessagePartData part : message.getParts()) {
+                final MessagePartData forwardedPart;
+
+                // Depending on the part type, if it is text, we can directly create a text part;
+                // if it is attachment, then we need to create a pending attachment data out of it,
+                // so that we may persist the attachment locally in the scratch folder when the
+                // user picks a conversation to forward to.
+                if (part.isText()) {
+                    forwardedPart = MessagePartData.createTextMessagePart(part.getText());
+                } else {
+                    forwardedPart = PendingAttachmentData.createPendingAttachmentData(
+                            part.getContentType(), part.getContentUri());
+                }
+                forwardedMessage.addPart(forwardedPart);
+            }
         }
         return forwardedMessage;
     }

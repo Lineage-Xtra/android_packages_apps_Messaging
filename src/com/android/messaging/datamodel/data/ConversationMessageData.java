@@ -89,6 +89,41 @@ public class ConversationMessageData {
     public ConversationMessageData() {
     }
 
+    /** Copy constructor creating an isolated snapshot safe across RecyclerView recycling. */
+    public ConversationMessageData(final ConversationMessageData other) {
+        mMessageId = other.mMessageId;
+        mConversationId = other.mConversationId;
+        mParticipantId = other.mParticipantId;
+        mPartsCount = other.mPartsCount;
+        mParts = other.mParts != null
+                ? new ArrayList<>(other.mParts)
+                : Collections.emptyList();
+        mSentTimestamp = other.mSentTimestamp;
+        mReceivedTimestamp = other.mReceivedTimestamp;
+        mSeen = other.mSeen;
+        mRead = other.mRead;
+        mProtocol = other.mProtocol;
+        mStatus = other.mStatus;
+        mSmsMessageUri = other.mSmsMessageUri;
+        mSmsPriority = other.mSmsPriority;
+        mSmsMessageSize = other.mSmsMessageSize;
+        mMmsSubject = other.mMmsSubject;
+        mMmsExpiry = other.mMmsExpiry;
+        mRawTelephonyStatus = other.mRawTelephonyStatus;
+        mSenderFullName = other.mSenderFullName;
+        mSenderFirstName = other.mSenderFirstName;
+        mSenderDisplayDestination = other.mSenderDisplayDestination;
+        mSenderNormalizedDestination = other.mSenderNormalizedDestination;
+        mSenderProfilePhotoUri = other.mSenderProfilePhotoUri;
+        mSenderContactId = other.mSenderContactId;
+        mSenderContactLookupKey = other.mSenderContactLookupKey;
+        mSelfParticipantId = other.mSelfParticipantId;
+        mCanClusterWithPreviousMessage = other.mCanClusterWithPreviousMessage;
+        mCanClusterWithNextMessage = other.mCanClusterWithNextMessage;
+        mShouldShowDateHeader = other.mShouldShowDateHeader;
+        mIsLastMessage = other.mIsLastMessage;
+    }
+
     public void bind(final Cursor cursor) {
         mMessageId = cursor.getString(INDEX_MESSAGE_ID);
         mConversationId = cursor.getString(INDEX_CONVERSATION_ID);

@@ -20,6 +20,7 @@ package com.android.messaging.ui;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.ActionMode;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -331,10 +332,16 @@ public class BugleActionBarActivity extends AppCompatActivity implements ImeUtil
             if (actionBar == null) {
                 return;
             }
-            actionBar.setDisplayOptions(ActionBar.DISPLAY_HOME_AS_UP);
-            actionBar.setDisplayShowTitleEnabled(false);
+            mCallback.onPrepareActionMode(this, mActionBarMenu);
+            final boolean showTitle = !TextUtils.isEmpty(mTitle);
+            actionBar.setDisplayOptions(showTitle
+                    ? (ActionBar.DISPLAY_HOME_AS_UP | ActionBar.DISPLAY_SHOW_TITLE)
+                    : ActionBar.DISPLAY_HOME_AS_UP);
+            actionBar.setDisplayShowTitleEnabled(showTitle);
             actionBar.setDisplayShowCustomEnabled(false);
-            mActionMode.getCallback().onPrepareActionMode(mActionMode, mActionBarMenu);
+            if (showTitle) {
+                actionBar.setTitle(mTitle);
+            }
             actionBar.setBackgroundDrawable(new ColorDrawable(
                     getResources().getColor(R.color.contextual_action_bar_background_color,
                             getTheme())));
