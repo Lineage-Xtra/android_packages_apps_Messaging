@@ -19,6 +19,7 @@ package com.android.messaging.receiver;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.text.TextUtils;
 
 import com.android.messaging.datamodel.BugleNotifications;
 import com.android.messaging.datamodel.action.MarkAsSeenAction;
@@ -26,9 +27,8 @@ import com.android.messaging.ui.UIIntents;
 import com.android.messaging.util.ConversationIdSet;
 import com.android.messaging.util.LogUtil;
 
-// NotificationReceiver is used to handle delete intents from notifications. When a user
-// clears all notifications or swipes a bugle notification away, the intent we pass in as
-// the delete intent will get handled here.
+// NotificationReceiver is used to handle delete intents and mark-as-read actions from
+// notifications.
 public class NotificationReceiver extends BroadcastReceiver {
     // Logging
     public static final String TAG = LogUtil.BUGLE_TAG;
@@ -36,7 +36,7 @@ public class NotificationReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(final Context context, final Intent intent) {
         LogUtil.v(TAG, "NotificationReceiver.onReceive: intent " + intent);
-        if (intent.getAction().equals(UIIntents.ACTION_RESET_NOTIFICATIONS)) {
+        if (UIIntents.ACTION_RESET_NOTIFICATIONS.equals(intent.getAction())) {
             final String conversationIdSetString =
                     intent.getStringExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID_SET);
             final int notificationTargets = intent.getIntExtra(
@@ -49,6 +49,12 @@ public class NotificationReceiver extends BroadcastReceiver {
                     MarkAsSeenAction.markAsSeen(conversationId);
                     BugleNotifications.resetLastMessageDing(conversationId);
                 }
+            }
+        } else if (UIIntents.ACTION_MARK_AS_READ.equals(intent.getAction())) {
+            final String conversationId =
+                    intent.getStringExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID);
+            if (!TextUtils.isEmpty(conversationId)) {
+                BugleNotifications.markMessagesAsRead(conversationId);
             }
         }
     }

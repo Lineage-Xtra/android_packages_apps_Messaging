@@ -243,6 +243,8 @@
     <string name="notification_reply_via_mms">Reply via MMS</string>
     <!-- Notification voice reply prompt (visible on wearable device only). [CHAR LIMIT=15] -->
     <string name="notification_reply_prompt">Reply</string>
+    <!-- Notification action label for marking a conversation as read. [CHAR LIMIT=20] -->
+    <string name="notification_mark_as_read">Mark as read</string>
     <string name="ellipsis" translatable="false">...</string>
     <!-- The bottom line on a wearable notification that shows how many participants in the conversation -->
     <plurals name="wearable_participant_count">

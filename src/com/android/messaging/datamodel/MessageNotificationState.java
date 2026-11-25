@@ -21,6 +21,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.res.Resources;
 import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.support.v7.mms.pdu.ContentType;
@@ -35,10 +36,13 @@ import android.text.style.StyleSpan;
 import android.text.style.TextAppearanceSpan;
 import android.text.style.URLSpan;
 
+import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationCompat.Builder;
 import androidx.core.app.NotificationCompat.WearableExtender;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.Person;
+import androidx.core.graphics.drawable.IconCompat;
 
 import com.android.messaging.Factory;
 import com.android.messaging.R;
@@ -94,7 +98,8 @@ public abstract class MessageNotificationState extends NotificationState {
     private static final int MAX_CHARACTERS_IN_GROUP_NAME = 30;
 
     private static final int REPLY_INTENT_REQUEST_CODE_OFFSET = 0;
-    private static final int NUM_EXTRA_REQUEST_CODES_NEEDED = 1;
+    private static final int MARK_AS_READ_INTENT_REQUEST_CODE_OFFSET = 1;
+    private static final int NUM_EXTRA_REQUEST_CODES_NEEDED = 2;
     protected String mTickerSender = null;
     protected CharSequence mTickerText = null;
     protected String mTitle = null;
@@ -152,11 +157,15 @@ public abstract class MessageNotificationState extends NotificationState {
         final String mAuthorFirstName;
         final boolean mIsManualDownloadNeeded;
         final String mMessageId;
+        final long mTimestamp;
+        final String mParticipantId;
+        final Uri mContactUri;
 
         MessageLineInfo(final boolean isGroup, final String authorFullName,
                 final String authorFirstName, final CharSequence text, final Uri attachmentUrl,
                 final String attachmentType, final boolean isManualDownloadNeeded,
-                final String messageId) {
+                final String messageId, final long timestamp, final String participantId,
+                final Uri contactUri) {
             super(BugleNotifications.LOCAL_SMS_NOTIFICATION);
             mAuthorFullName = authorFullName;
             mAuthorFirstName = authorFirstName;
@@ -165,6 +174,9 @@ public abstract class MessageNotificationState extends NotificationState {
             mAttachmentType = attachmentType;
             mIsManualDownloadNeeded = isManualDownloadNeeded;
             mMessageId = messageId;
+            mTimestamp = timestamp;
+            mParticipantId = participantId;
+            mContactUri = contactUri;
         }
     }
 
@@ -318,6 +330,10 @@ public abstract class MessageNotificationState extends NotificationState {
         return getBaseExtraRequestCode() + REPLY_INTENT_REQUEST_CODE_OFFSET;
     }
 
+    public int getMarkAsReadIntentRequestCode() {
+        return getBaseExtraRequestCode() + MARK_AS_READ_INTENT_REQUEST_CODE_OFFSET;
+    }
+
     @Override
     public PendingIntent getClearIntent() {
         return UIIntents.get().getPendingIntentForClearingNotifications(
@@ -443,36 +459,27 @@ public abstract class MessageNotificationState extends NotificationState {
             super(convList);
             // This conversation has been accepted.
             final ConversationLineInfo convInfo = convList.mConvInfos.get(0);
+            if (convInfo.mAvatarUri != null) {
+                if (mParticipantAvatarsUris == null) {
+                    mParticipantAvatarsUris = new ArrayList<>(1);
+                }
+                mParticipantAvatarsUris.add(convInfo.mAvatarUri);
+            }
+            if (convInfo.mContactUri != null) {
+                if (mParticipantContactUris == null) {
+                    mParticipantContactUris = new ArrayList<>(1);
+                }
+                mParticipantContactUris.add(convInfo.mContactUri);
+            }
 
             final Context context = Factory.get().getApplicationContext();
-            MessageLineInfo messageInfo = (MessageLineInfo) convInfo.mLineInfos.get(0);
+            final MessageLineInfo messageInfo = (MessageLineInfo) convInfo.mLineInfos.get(0);
             // attached photo
             mAttachmentUri = messageInfo.mAttachmentUri;
             mAttachmentType = messageInfo.mAttachmentType;
-            mContent = messageInfo.mText;
+            mContent = formatMessageContent(
+                    context, messageInfo.mText, mAttachmentType, mAttachmentUri);
 
-            if (mAttachmentUri != null) {
-                // The default attachment type is an image, since that's what was originally
-                // supported. When there's no content type, assume it's an image.
-                int message = R.string.notification_picture;
-                if (ContentType.isAudioType(mAttachmentType)) {
-                    message = R.string.notification_audio;
-                } else if (ContentType.isVideoType(mAttachmentType)) {
-                    message = R.string.notification_video;
-                } else if (ContentType.isVCardType(mAttachmentType)) {
-                    message = R.string.notification_vcard;
-                }
-                final String attachment = context.getString(message);
-                final SpannableStringBuilder spanBuilder = new SpannableStringBuilder();
-                if (!TextUtils.isEmpty(mContent)) {
-                    spanBuilder.append(mContent).append(System.lineSeparator());
-                }
-                final int start = spanBuilder.length();
-                spanBuilder.append(attachment);
-                spanBuilder.setSpan(new StyleSpan(Typeface.ITALIC), start, spanBuilder.length(),
-                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                mContent = spanBuilder;
-            }
             if (convInfo.mIsGroup) {
                 // When the message is part of a group, the sender's first name
                 // is prepended to the message, but not for the ticker message.
@@ -486,93 +493,158 @@ public abstract class MessageNotificationState extends NotificationState {
             } else {
                 // No matter how many messages there are, since this is a 1:1, just
                 // get the author full name from the first one.
-                messageInfo = (MessageLineInfo) convInfo.mLineInfos.get(0);
                 mTitle = messageInfo.mAuthorFullName;
             }
         }
 
+        private static CharSequence formatMessageContent(final Context context,
+                final CharSequence text, final String attachmentType, final Uri attachmentUri) {
+            if (attachmentUri == null) {
+                return text;
+            }
+            // The default attachment type is an image, since that's what was originally
+            // supported. When there's no content type, assume it's an image.
+            int message = R.string.notification_picture;
+            if (ContentType.isAudioType(attachmentType)) {
+                message = R.string.notification_audio;
+            } else if (ContentType.isVideoType(attachmentType)) {
+                message = R.string.notification_video;
+            } else if (ContentType.isVCardType(attachmentType)) {
+                message = R.string.notification_vcard;
+            }
+            final String attachment = context.getString(message);
+            final SpannableStringBuilder spanBuilder = new SpannableStringBuilder();
+            if (!TextUtils.isEmpty(text)) {
+                spanBuilder.append(text).append(System.lineSeparator());
+            }
+            final int start = spanBuilder.length();
+            spanBuilder.append(attachment);
+            spanBuilder.setSpan(new StyleSpan(Typeface.ITALIC), start, spanBuilder.length(),
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return spanBuilder;
+        }
+
+        private String resolveSenderName(final Context context, final MessageLineInfo msgInfo) {
+            if (!TextUtils.isEmpty(msgInfo.mAuthorFullName)) {
+                return msgInfo.mAuthorFullName;
+            }
+            if (!TextUtils.isEmpty(mTitle)) {
+                return mTitle;
+            }
+            return context.getString(R.string.unknown_sender);
+        }
+
+        private String resolveSenderKey(final MessageLineInfo msgInfo, final String senderName) {
+            if (!TextUtils.isEmpty(msgInfo.mParticipantId)) {
+                return msgInfo.mParticipantId;
+            }
+            return senderName;
+        }
+
+        private Person buildSenderPerson(final Context context, final MessageLineInfo msgInfo,
+                @Nullable final Bitmap avatarBitmap, final boolean includeIcon) {
+            final String senderName = resolveSenderName(context, msgInfo);
+            final Person.Builder personBuilder = new Person.Builder()
+                    .setName(senderName)
+                    .setKey(resolveSenderKey(msgInfo, senderName));
+            if (msgInfo.mContactUri != null) {
+                personBuilder.setUri(msgInfo.mContactUri.toString());
+            }
+            if (includeIcon && avatarBitmap != null) {
+                personBuilder.setIcon(IconCompat.createWithBitmap(avatarBitmap));
+            }
+            return personBuilder.build();
+        }
+
+        public Person getPrimaryPerson(final Context context, @Nullable final Bitmap avatarBitmap) {
+            final ConversationLineInfo convInfo = mConvList.mConvInfos.get(0);
+            final MessageLineInfo latest = convInfo.getLatestMessageLineInfo();
+            if (latest == null) {
+                final Person.Builder builder = new Person.Builder()
+                        .setName(!TextUtils.isEmpty(mTitle)
+                                ? mTitle
+                                : context.getString(R.string.unknown_sender))
+                        .setKey(convInfo.mConversationId);
+                if (convInfo.mContactUri != null) {
+                    builder.setUri(convInfo.mContactUri.toString());
+                }
+                if (avatarBitmap != null) {
+                    builder.setIcon(IconCompat.createWithBitmap(avatarBitmap));
+                }
+                return builder.build();
+            }
+            return buildSenderPerson(context, latest, avatarBitmap, true /* includeIcon */);
+        }
+
+        public NotificationCompat.MessagingStyle buildMessagingStyle(final Context context,
+                @Nullable final Bitmap avatarBitmap) {
+            final ConversationLineInfo convInfo = mConvList.mConvInfos.get(0);
+            final Person selfPerson = new Person.Builder()
+                    .setName(context.getString(R.string.unknown_self_participant))
+                    .build();
+            final NotificationCompat.MessagingStyle style =
+                    new NotificationCompat.MessagingStyle(selfPerson)
+                            .setGroupConversation(convInfo.mIsGroup);
+            if (convInfo.mIsGroup) {
+                style.setConversationTitle(mTitle);
+            }
+
+            final List<NotificationLineInfo> lineInfos = convInfo.mLineInfos;
+            final MessageLineInfo latest = convInfo.getLatestMessageLineInfo();
+            final String latestSenderKey = latest != null
+                    ? resolveSenderKey(latest, resolveSenderName(context, latest))
+                    : null;
+            final Map<String, Person> senders = new HashMap<>();
+
+            // Add messages from oldest to newest as required by MessagingStyle.
+            for (int i = lineInfos.size() - 1; i >= 0; --i) {
+                if (!(lineInfos.get(i) instanceof MessageLineInfo)) {
+                    continue;
+                }
+                final MessageLineInfo msgInfo = (MessageLineInfo) lineInfos.get(i);
+                final String senderName = resolveSenderName(context, msgInfo);
+                final String senderKey = resolveSenderKey(msgInfo, senderName);
+                Person senderPerson = senders.get(senderKey);
+                if (senderPerson == null) {
+                    final boolean includeIcon = !convInfo.mIsGroup
+                            || TextUtils.equals(senderKey, latestSenderKey);
+                    senderPerson = buildSenderPerson(context, msgInfo, avatarBitmap, includeIcon);
+                    senders.put(senderKey, senderPerson);
+                }
+
+                final CharSequence formatted = formatMessageContent(
+                        context, msgInfo.mText, msgInfo.mAttachmentType, msgInfo.mAttachmentUri);
+                style.addMessage(!TextUtils.isEmpty(formatted) ? formatted : "",
+                        msgInfo.mTimestamp, senderPerson);
+            }
+            return style;
+        }
+
         @Override
         protected NotificationCompat.Style build(final Builder builder) {
-            builder.setContentTitle(mTitle)
-                .setTicker(getTicker());
-
-            NotificationCompat.Style notifStyle;
+            final Context context = Factory.get().getApplicationContext();
             final ConversationLineInfo convInfo = mConvList.mConvInfos.get(0);
             final List<NotificationLineInfo> lineInfos = convInfo.mLineInfos;
-            final int messageCount = lineInfos.size();
-            // At this point, all the messages come from the same conversation. We need to load
-            // the sender's avatar and then finish building the notification on a callback.
 
-            builder.setContentText(mContent);   // for collapsed state
+            builder.setContentTitle(mTitle)
+                    .setContentText(mContent)
+                    .setTicker(getTicker())
+                    .setWhen(convInfo.mReceivedTimestamp);
 
-            if (messageCount == 1) {
-                final boolean shouldShowImage = ContentType.isImageType(mAttachmentType)
-                        || (ContentType.isVideoType(mAttachmentType));
-                if (mAttachmentUri != null && shouldShowImage) {
-                    // Show "Picture" as the content
-                    final MessageLineInfo messageLineInfo = (MessageLineInfo) lineInfos.get(0);
-                    String authorFirstName = messageLineInfo.mAuthorFirstName;
-
-                    // For the collapsed state, just show "picture" unless this is a
-                    // group conversation. If it's a group, show the sender name and
-                    // "picture".
-                    final CharSequence tickerTag =
-                            BugleNotifications.formatAttachmentTag(authorFirstName,
-                                    mAttachmentType);
-                    // For 1:1 notifications don't show first name in the notification, but
-                    // do show it in the ticker text
-                    CharSequence pictureTag = tickerTag;
-                    if (!convInfo.mIsGroup) {
-                        authorFirstName = null;
-                        pictureTag = BugleNotifications.formatAttachmentTag(authorFirstName,
-                                mAttachmentType);
-                    }
-                    builder.setContentText(pictureTag);
-                    builder.setTicker(tickerTag);
-
-                    notifStyle = new NotificationCompat.BigPictureStyle(builder)
-                        .setSummaryText(BugleNotifications.formatInboxMessage(
-                                authorFirstName,
-                                null, null,
-                                null));  // expanded state, just show sender
-                } else {
-                    notifStyle = new NotificationCompat.BigTextStyle(builder)
-                    .bigText(mContent);
-                }
-            } else {
-                // We've got multiple messages for the same sender.
-                // Starting with the oldest new message, display the full text of each message.
-                // Begin a line for each subsequent message.
-                final SpannableStringBuilder buf = new SpannableStringBuilder();
-
-                for (int i = lineInfos.size() - 1; i >= 0; --i) {
-                    final NotificationLineInfo info = lineInfos.get(i);
-                    final MessageLineInfo messageLineInfo = (MessageLineInfo) info;
-                    mAttachmentUri = messageLineInfo.mAttachmentUri;
-                    mAttachmentType = messageLineInfo.mAttachmentType;
-                    CharSequence text = messageLineInfo.mText;
-                    if (!TextUtils.isEmpty(text) || mAttachmentUri != null) {
-                        if (convInfo.mIsGroup) {
-                            // append the bold name to the front of the message
-                            text = BugleNotifications.buildSpaceSeparatedMessage(
-                                    messageLineInfo.mAuthorFullName, text, mAttachmentUri,
-                                    mAttachmentType);
-                        } else {
-                            text = BugleNotifications.buildSpaceSeparatedMessage(
-                                    null, text, mAttachmentUri, mAttachmentType);
-                        }
-                        buf.append(text);
-                        if (i > 0) {
-                            buf.append('\n');
-                        }
-                    }
-                }
-
-                // Show a single notification -- big style with the text of all the messages
-                notifStyle = new NotificationCompat.BigTextStyle(builder).bigText(buf);
+            if (lineInfos.size() == 1 && mAttachmentUri != null
+                    && (ContentType.isImageType(mAttachmentType)
+                            || ContentType.isVideoType(mAttachmentType))) {
+                final MessageLineInfo messageLineInfo = (MessageLineInfo) lineInfos.get(0);
+                String authorFirstName = messageLineInfo.mAuthorFirstName;
+                final CharSequence tickerTag = BugleNotifications.formatAttachmentTag(
+                        authorFirstName, mAttachmentType);
+                final CharSequence pictureTag = BugleNotifications.formatAttachmentTag(
+                        convInfo.mIsGroup ? authorFirstName : null, mAttachmentType);
+                builder.setContentText(pictureTag);
+                builder.setTicker(tickerTag);
             }
-            builder.setWhen(convInfo.mReceivedTimestamp);
-            return notifStyle;
+
+            return buildMessagingStyle(context, null /* avatarBitmap */);
         }
 
     }
@@ -923,7 +995,10 @@ public abstract class MessageNotificationState extends NotificationState {
                         }
                         currConvInfo.mLineInfos.add(new MessageLineInfo(currConvInfo.mIsGroup,
                                 authorFullName, authorFirstName, text,
-                                attachmentUri, attachmentType, isManualDownloadNeeded, messageId));
+                                attachmentUri, attachmentType, isManualDownloadNeeded, messageId,
+                                convMessageData.getReceivedTimeStamp(),
+                                convMessageData.getParticipantId(),
+                                convMessageData.getSenderContactLookupUri()));
                     }
                     messageCount++;
                     currConvInfo.mTotalMessageCount++;
@@ -1010,7 +1085,6 @@ public abstract class MessageNotificationState extends NotificationState {
         if (convList == null || convList.mConvInfos.size() == 0) {
             LogUtil.v(TAG, "MessageNotificationState: No unseen notifications");
         } else {
-            final ConversationLineInfo convInfo = convList.mConvInfos.get(0);
             state = new MultiMessageNotificationState(convList);
 
             if (convList.mConvInfos.size() > 1) {
@@ -1018,20 +1092,6 @@ public abstract class MessageNotificationState extends NotificationState {
                 // we just built of the most recent notification so we can use that to show the
                 // user the new message in the ticker.
                 state = new MultiConversationNotificationState(convList, state);
-            } else {
-                // For now, only show avatars for notifications for a single conversation.
-                if (convInfo.mAvatarUri != null) {
-                    if (state.mParticipantAvatarsUris == null) {
-                        state.mParticipantAvatarsUris = new ArrayList<>(1);
-                    }
-                    state.mParticipantAvatarsUris.add(convInfo.mAvatarUri);
-                }
-                if (convInfo.mContactUri != null) {
-                    if (state.mParticipantContactUris == null) {
-                        state.mParticipantContactUris = new ArrayList<>(1);
-                    }
-                    state.mParticipantContactUris.add(convInfo.mContactUri);
-                }
             }
         }
         if (state != null) {
