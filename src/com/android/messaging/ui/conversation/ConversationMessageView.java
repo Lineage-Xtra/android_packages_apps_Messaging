@@ -162,27 +162,31 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
         final int horizontalSpace = MeasureSpec.getSize(widthMeasureSpec);
         final int iconSize = getResources()
                 .getDimensionPixelSize(R.dimen.conversation_message_contact_icon_size);
+        final int iconGap = getResources()
+                .getDimensionPixelSize(R.dimen.conversation_message_contact_icon_gap);
 
         final int unspecifiedMeasureSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
         final int iconMeasureSpec = MeasureSpec.makeMeasureSpec(iconSize, MeasureSpec.EXACTLY);
 
-        mContactIconView.measure(iconMeasureSpec, iconMeasureSpec);
+        if (mData.getIsIncoming()) {
+            mContactIconView.measure(iconMeasureSpec, iconMeasureSpec);
+        } else {
+            mContactIconView.measure(
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY));
+        }
 
-        final int arrowWidth =
-                getResources().getDimensionPixelSize(R.dimen.message_bubble_arrow_width);
-
-        // We need to subtract contact icon width twice from the horizontal space to get
-        // the max leftover space because we want the message bubble to extend no further than the
-        // starting position of the message bubble in the opposite direction.
-        final int maxLeftoverSpace = horizontalSpace - mContactIconView.getMeasuredWidth() * 2
-                - arrowWidth - getPaddingStart() - getPaddingEnd();
-        final int messageContentWidthMeasureSpec = MeasureSpec.makeMeasureSpec(maxLeftoverSpace,
-                MeasureSpec.AT_MOST);
+        // Leave breathing room on the opposite side of the bubble (matching M3 chat layout)
+        final int maxLeftoverSpace = horizontalSpace - iconSize * 2
+                - iconGap - getPaddingStart() - getPaddingEnd();
+        final int messageContentWidthMeasureSpec = MeasureSpec.makeMeasureSpec(
+                Math.max(0, maxLeftoverSpace), MeasureSpec.AT_MOST);
 
         mMessageBubble.measure(messageContentWidthMeasureSpec, unspecifiedMeasureSpec);
 
-        final int maxHeight = Math.max(mContactIconView.getMeasuredHeight(),
-                mMessageBubble.getMeasuredHeight());
+        final int maxHeight = mData.getIsIncoming()
+                ? Math.max(mContactIconView.getMeasuredHeight(), mMessageBubble.getMeasuredHeight())
+                : mMessageBubble.getMeasuredHeight();
         setMeasuredDimension(horizontalSpace, maxHeight + getPaddingBottom() + getPaddingTop());
     }
 
@@ -191,10 +195,13 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             final int bottom) {
         final boolean isRtl = AccessibilityUtil.isLayoutRtl(this);
 
-        final int iconWidth = mContactIconView.getMeasuredWidth();
-        final int iconHeight = mContactIconView.getMeasuredHeight();
+        final int iconWidth = mData.getIsIncoming() ? mContactIconView.getMeasuredWidth() : 0;
+        final int iconHeight = mData.getIsIncoming() ? mContactIconView.getMeasuredHeight() : 0;
+        final int iconGap = mData.getIsIncoming() ? getResources()
+                .getDimensionPixelSize(R.dimen.conversation_message_contact_icon_gap) : 0;
         final int iconTop = getPaddingTop();
-        final int contentWidth = (right -left) - iconWidth - getPaddingStart() - getPaddingEnd();
+        final int contentWidth = (right - left) - iconWidth - iconGap
+                - getPaddingStart() - getPaddingEnd();
         final int contentHeight = mMessageBubble.getMeasuredHeight();
         final int contentTop = iconTop;
 
@@ -203,22 +210,15 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
         if (mData.getIsIncoming()) {
             if (isRtl) {
                 iconLeft = (right - left) - getPaddingEnd() - iconWidth;
-                contentLeft = iconLeft - contentWidth;
+                contentLeft = iconLeft - iconGap - contentWidth;
             } else {
                 iconLeft = getPaddingStart();
-                contentLeft = iconLeft + iconWidth;
+                contentLeft = iconLeft + iconWidth + iconGap;
             }
+            mContactIconView.layout(iconLeft, iconTop, iconLeft + iconWidth, iconTop + iconHeight);
         } else {
-            if (isRtl) {
-                iconLeft = getPaddingStart();
-                contentLeft = iconLeft + iconWidth;
-            } else {
-                iconLeft = (right - left) - getPaddingEnd() - iconWidth;
-                contentLeft = iconLeft - contentWidth;
-            }
+            contentLeft = getPaddingStart();
         }
-
-        mContactIconView.layout(iconLeft, iconTop, iconLeft + iconWidth, iconTop + iconHeight);
 
         mMessageBubble.layout(contentLeft, contentTop, contentLeft + contentWidth,
                 contentTop + contentHeight);
@@ -400,7 +400,7 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
                 mData.getMmsSubject());
         final boolean subjectVisible = !TextUtils.isEmpty(subjectText);
 
-        final boolean senderNameVisible = !mOneOnOne && !mData.getCanClusterWithNextMessage()
+        final boolean senderNameVisible = !mOneOnOne && !mData.getCanClusterWithPreviousMessage()
                 && mData.getIsIncoming();
         if (senderNameVisible) {
             mSenderNameTextView.setText(mData.getSenderDisplayName());
@@ -449,17 +449,20 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             mSimNameView.setVisibility(GONE);
         }
 
-        final boolean metadataVisible = senderNameVisible || statusVisible
+        final boolean metadataVisible = statusVisible
                 || deliveredBadgeVisible || simNameVisible;
         mMessageMetadataView.setVisibility(metadataVisible ? View.VISIBLE : View.GONE);
 
         final boolean messageTextAndOrInfoVisible = titleVisible || subjectVisible
-                || mData.hasText() || metadataVisible;
+                || mData.hasText();
         mMessageTextAndInfoView.setVisibility(
                 messageTextAndOrInfoVisible ? View.VISIBLE : View.GONE);
 
-        if (shouldShowSimplifiedVisualStyle()) {
+        if (!mData.getIsIncoming()) {
             mContactIconView.setVisibility(View.GONE);
+            mContactIconView.setImageResourceUri(null);
+        } else if (shouldShowSimplifiedVisualStyle()) {
+            mContactIconView.setVisibility(View.INVISIBLE);
             mContactIconView.setImageResourceUri(null);
         } else {
             mContactIconView.setVisibility(View.VISIBLE);
@@ -684,13 +687,14 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
         if (mData.hasAttachments()) {
             if (shouldShowMessageTextBubble()) {
                 // Text and attachment(s)
-                contentLeftPadding = incoming ? arrowWidth : 0;
-                contentRightPadding = outgoing ? arrowWidth : 0;
+                contentLeftPadding = 0;
+                contentRightPadding = 0;
                 textBackground = drawableProvider.getBubbleDrawable(
                         isSelected(),
                         incoming,
                         mData.hasIncomingErrorStatus(),
-                        mData.getSenderContactLookupKey());
+                        mData.getCanClusterWithPreviousMessage(),
+                        mData.getCanClusterWithNextMessage());
                 textMinHeight = messageTextMinHeightDefault;
                 textTopMargin = messageTopPaddingClustered;
                 textTopPadding = textTopPaddingDefault;
@@ -700,8 +704,8 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
                 mMessageTextView.setTextIsSelectable(isSelected());
             } else {
                 // Attachment(s) only
-                contentLeftPadding = incoming ? arrowWidth : 0;
-                contentRightPadding = outgoing ? arrowWidth : 0;
+                contentLeftPadding = 0;
+                contentRightPadding = 0;
                 textBackground = null;
                 textMinHeight = 0;
                 textTopMargin = 0;
@@ -712,13 +716,14 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             }
         } else {
             // Text only
-            contentLeftPadding = incoming ? arrowWidth : 0;
-            contentRightPadding = outgoing ? arrowWidth : 0;
+            contentLeftPadding = 0;
+            contentRightPadding = 0;
             textBackground = drawableProvider.getBubbleDrawable(
                     isSelected(),
                     incoming,
                     mData.hasIncomingErrorStatus(),
-                    mData.getSenderContactLookupKey());
+                    mData.getCanClusterWithPreviousMessage(),
+                    mData.getCanClusterWithNextMessage());
             textMinHeight = messageTextMinHeightDefault;
             textTopMargin = 0;
             textTopPadding = textTopPaddingDefault;
@@ -760,6 +765,12 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
         updateMessageAttachmentsAppearance(gravity);
 
         mMessageMetadataView.setPadding(0, metadataTopPadding, 0, 0);
+        final LinearLayout.LayoutParams metadataParams =
+                (LinearLayout.LayoutParams) mMessageMetadataView.getLayoutParams();
+        metadataParams.gravity = incoming ? Gravity.START : Gravity.END;
+        final LinearLayout.LayoutParams senderParams =
+                (LinearLayout.LayoutParams) mSenderNameTextView.getLayoutParams();
+        senderParams.gravity = incoming ? Gravity.START : Gravity.END;
 
         updateTextAppearance();
 
@@ -887,18 +898,11 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
         int timestampColorResId;
         int subjectLabelColorResId;
         if (isSelected()) {
-            messageColorResId = R.color.message_text_color_incoming;
+            messageColorResId = R.color.message_text_color_selected;
             statusColorResId = R.color.message_action_status_text;
             infoColorResId = R.color.message_action_info_text;
-            if (shouldShowMessageTextBubble()) {
-                timestampColorResId = R.color.message_action_timestamp_text;
-                subjectLabelColorResId = R.color.message_action_timestamp_text;
-            } else {
-                // If there's no text, the timestamp will be shown below the attachments,
-                // against the conversation view background.
-                timestampColorResId = R.color.timestamp_text_outgoing;
-                subjectLabelColorResId = R.color.timestamp_text_outgoing;
-            }
+            timestampColorResId = R.color.message_action_timestamp_text;
+            subjectLabelColorResId = R.color.message_text_color_selected;
         } else {
             messageColorResId = (mData.getIsIncoming() ?
                     R.color.message_text_color_incoming : R.color.message_text_color_outgoing);
@@ -1077,7 +1081,8 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
             audioView.bindMessagePartData(attachment, mData.getIsIncoming(), isSelected());
             audioView.setBackground(ConversationDrawables.get().getBubbleDrawable(
                     isSelected(), mData.getIsIncoming(), mData.hasIncomingErrorStatus(),
-                    mData.getSenderContactLookupKey()));
+                    mData.getCanClusterWithPreviousMessage(),
+                    mData.getCanClusterWithNextMessage()));
         }
 
         @Override
@@ -1094,7 +1099,8 @@ public class ConversationMessageView extends FrameLayout implements View.OnClick
                     attachment));
             personView.setBackground(ConversationDrawables.get().getBubbleDrawable(
                     isSelected(), mData.getIsIncoming(), mData.hasIncomingErrorStatus(),
-                    mData.getSenderContactLookupKey()));
+                    mData.getCanClusterWithPreviousMessage(),
+                    mData.getCanClusterWithNextMessage()));
             final int nameTextColorRes;
             final int detailsTextColorRes;
             if (isSelected()) {

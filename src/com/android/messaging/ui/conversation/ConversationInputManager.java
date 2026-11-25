@@ -189,6 +189,12 @@ public class ConversationInputManager implements ConversationInput.ConversationI
     }
 
     public void showHideMediaPicker(final boolean show, final boolean animate) {
+        showHideMediaPicker(show, animate, MediaPicker.MEDIA_TYPE_DEFAULT);
+    }
+
+    public void showHideMediaPicker(final boolean show, final boolean animate,
+            final int startingMediaType) {
+        mMediaInput.setStartingMediaType(startingMediaType);
         showHideInternal(mMediaInput, show, animate);
     }
 
@@ -322,6 +328,11 @@ public class ConversationInputManager implements ConversationInput.ConversationI
         }
 
         private MediaPicker mMediaPicker;
+        private int mStartingMediaType = MediaPicker.MEDIA_TYPE_DEFAULT;
+
+        public void setStartingMediaType(final int startingMediaType) {
+            mStartingMediaType = startingMediaType;
+        }
 
         @Override
         public boolean show(boolean animate) {
@@ -393,7 +404,8 @@ public class ConversationInputManager implements ConversationInput.ConversationI
                 });
             }
 
-            mMediaPicker.open(MediaPicker.MEDIA_TYPE_DEFAULT, animate);
+            mMediaPicker.open(mStartingMediaType, animate);
+            mStartingMediaType = MediaPicker.MEDIA_TYPE_DEFAULT;
 
             return isOpen();
         }

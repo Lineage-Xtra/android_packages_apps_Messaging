@@ -362,7 +362,7 @@ public class MediaPicker extends Fragment implements DraftMessageSubscriptionDat
             }
         }
 
-        if (mSelectedChooser == null) {
+        if (mSelectedChooser == null || startingMediaType != MEDIA_TYPE_DEFAULT) {
             for (final MediaChooser chooser : mEnabledChoosers) {
                 if (startingMediaType == MEDIA_TYPE_DEFAULT ||
                         (startingMediaType & chooser.getSupportedMediaTypes()) != MEDIA_TYPE_NONE) {

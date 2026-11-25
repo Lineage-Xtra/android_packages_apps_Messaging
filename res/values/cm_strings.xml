@@ -28,4 +28,11 @@
     <!-- Pin a chat on the main screen -->
     <string name="action_pin">Pin</string>
     <string name="action_unpin">Unpin</string>
+
+    <!-- Material 3 redesign strings -->
+    <string name="search_messages_hint">Search messages</string>
+    <string name="scroll_to_bottom_content_description">Scroll to bottom</string>
+    <string name="record_audio_button_content_description">Record audio message</string>
+    <string name="clear_search_content_description">Clear search</string>
+    <string name="more_options_content_description">More options</string>
 </resources>

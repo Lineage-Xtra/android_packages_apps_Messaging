@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/ripple_material_light">
+    <item>
+        <selector>
+            <item android:state_selected="true">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/conversation_list_card_selected_bg" />
+                    <corners android:radius="@dimen/conversation_list_card_corner_radius" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/conversation_list_card_bg" />
+                    <corners android:radius="@dimen/conversation_list_card_corner_radius" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

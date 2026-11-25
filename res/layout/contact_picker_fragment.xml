@@ -26,8 +26,8 @@
         android:layout_height="wrap_content"
         android:layout_width="match_parent"
         android:minHeight="?attr/actionBarSize"
-        android:background="@color/action_bar_background_color"
-        app:theme="@style/ThemeOverlay.AppCompat.ActionBar">
+        android:background="@color/window_background"
+        app:theme="@style/BugleTheme">
 
         <com.android.messaging.ui.MaxHeightScrollView
             android:layout_width="match_parent"

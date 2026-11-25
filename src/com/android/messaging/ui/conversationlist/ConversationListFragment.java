@@ -23,6 +23,9 @@ import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -33,6 +36,9 @@ import android.view.ViewGroup.MarginLayoutParams;
 import android.view.ViewPropertyAnimator;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.AbsListView;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.ViewGroupCompat;
@@ -56,7 +62,7 @@ import com.android.messaging.util.AccessibilityUtil;
 import com.android.messaging.util.ImeUtil;
 import com.android.messaging.util.LogUtil;
 import com.android.messaging.util.UiUtils;
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -88,7 +94,11 @@ public class ConversationListFragment extends Fragment implements ConversationLi
 
     private ConversationListFragmentHost mHost;
     private RecyclerView mRecyclerView;
-    private ExtendedFloatingActionButton mStartNewConversationButton;
+    private FloatingActionButton mStartNewConversationButton;
+    private View mSearchBarContainer;
+    private EditText mSearchEditText;
+    private ImageButton mSearchClearButton;
+    private ImageButton mMoreOptionsButton;
     private ListEmptyView mEmptyListMessageView;
     private ConversationListAdapter mAdapter;
 
@@ -221,12 +231,21 @@ public class ConversationListFragment extends Fragment implements ConversationLi
         }
 
         mStartNewConversationButton = rootView.findViewById(R.id.start_new_conversation_button);
+        mSearchBarContainer = rootView.findViewById(R.id.search_bar_container);
+        mSearchEditText = rootView.findViewById(R.id.search_edit_text);
+        mSearchClearButton = rootView.findViewById(R.id.search_clear_button);
+        mMoreOptionsButton = rootView.findViewById(R.id.more_options_button);
+
         if (mArchiveMode || mForwardMessageMode) {
             mStartNewConversationButton.setVisibility(View.GONE);
+            if (mSearchBarContainer != null) {
+                mSearchBarContainer.setVisibility(View.GONE);
+            }
         } else {
             mStartNewConversationButton.setVisibility(View.VISIBLE);
             mStartNewConversationButton.setOnClickListener(clickView ->
                     mHost.onCreateConversationClick());
+            setupSearchBar();
         }
 
         // The root view has a non-null background, which by default is deemed by the framework
@@ -237,6 +256,79 @@ public class ConversationListFragment extends Fragment implements ConversationLi
 
         setHasOptionsMenu(true);
         return rootView;
+    }
+
+    public void setSearchBarVisible(final boolean visible) {
+        if (mSearchBarContainer == null) {
+            return;
+        }
+        if (mArchiveMode || mForwardMessageMode) {
+            mSearchBarContainer.setVisibility(View.GONE);
+            return;
+        }
+        mSearchBarContainer.setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
+    private void setupSearchBar() {
+        if (mSearchEditText != null) {
+            mSearchEditText.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    final String query = s == null ? "" : s.toString();
+                    mAdapter.setSearchQuery(query);
+                    if (mSearchClearButton != null) {
+                        mSearchClearButton.setVisibility(
+                                TextUtils.isEmpty(query) ? View.GONE : View.VISIBLE);
+                    }
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                }
+            });
+        }
+        if (mSearchClearButton != null) {
+            mSearchClearButton.setOnClickListener(v -> {
+                if (mSearchEditText != null) {
+                    mSearchEditText.setText("");
+                }
+            });
+        }
+        if (mMoreOptionsButton != null) {
+            mMoreOptionsButton.setOnClickListener(this::showOverflowMenu);
+        }
+    }
+
+    private void showOverflowMenu(final View anchor) {
+        final PopupMenu popup = new PopupMenu(requireContext(), anchor);
+        popup.getMenuInflater().inflate(R.menu.conversation_list_fragment_menu, popup.getMenu());
+        final Menu menu = popup.getMenu();
+        final MenuItem startNewItem = menu.findItem(R.id.action_start_new_conversation);
+        if (startNewItem != null) {
+            AccessibilityManager accessibilityManager = (AccessibilityManager)
+                    requireActivity().getSystemService(Context.ACCESSIBILITY_SERVICE);
+            startNewItem.setVisible(accessibilityManager != null
+                    && accessibilityManager.isTouchExplorationEnabled());
+        }
+        final MenuItem blockedItem = menu.findItem(R.id.action_show_blocked_contacts);
+        if (blockedItem != null) {
+            blockedItem.setVisible(mBlockedAvailable);
+        }
+        popup.setOnMenuItemClickListener(item -> {
+            final int id = item.getItemId();
+            if (id == R.id.action_mark_all_as_read) {
+                MarkAllAsReadAction.markAllAsRead();
+                return true;
+            } else if (getActivity() != null) {
+                return getActivity().onOptionsItemSelected(item);
+            }
+            return false;
+        });
+        popup.show();
     }
 
     @Override

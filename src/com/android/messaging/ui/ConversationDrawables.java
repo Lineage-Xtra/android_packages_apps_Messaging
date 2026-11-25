@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2015 The Android Open Source Project
- * Copyright (C) 2024 The LineageOS Project
+ * Copyright (C) 2024-2026 The LineageOS Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,14 +18,15 @@ package com.android.messaging.ui;
 
 import android.content.Context;
 import android.content.res.Resources;
-import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 
 import androidx.core.content.res.ResourcesCompat;
 
 import com.android.messaging.Factory;
 import com.android.messaging.R;
 import com.android.messaging.util.ImageUtils;
+import com.android.messaging.util.UiUtils;
 
 /**
  * A singleton cache that holds tinted drawable resources for displaying messages, such as
@@ -34,10 +35,6 @@ import com.android.messaging.util.ImageUtils;
 public class ConversationDrawables {
     private static ConversationDrawables sInstance;
 
-    // Cache the color filtered bubble drawables so that we don't need to create a
-    // new one for each ConversationMessageView.
-    private Drawable mIncomingBubbleNoArrowDrawable;
-    private Drawable mOutgoingBubbleNoArrowDrawable;
     private Drawable mAudioPlayButtonDrawable;
     private Drawable mAudioPauseButtonDrawable;
     private Drawable mIncomingAudioProgressBackgroundDrawable;
@@ -48,12 +45,15 @@ public class ConversationDrawables {
     private Drawable mFastScrollPreviewDrawableLeft;
     private Drawable mFastScrollPreviewDrawableRight;
     private final Context mContext;
+    private int mIncomingBubbleColor;
     private int mOutgoingBubbleColor;
     private int mIncomingErrorBubbleColor;
     private int mIncomingAudioButtonColor;
+    private int mOutgoingAudioButtonColor;
     private int mSelectedBubbleColor;
     private int mThemeColor;
-    private TypedArray mColors;
+    private float mBubbleCornerLarge;
+    private float mBubbleCornerSmall;
 
     public static ConversationDrawables get() {
         if (sInstance == null) {
@@ -64,7 +64,6 @@ public class ConversationDrawables {
 
     private ConversationDrawables(final Context context) {
         mContext = context;
-        // Pre-create all the drawables.
         updateDrawables();
     }
 
@@ -76,10 +75,6 @@ public class ConversationDrawables {
         final Resources resources = mContext.getResources();
         final Resources.Theme theme = mContext.getTheme();
 
-        mIncomingBubbleNoArrowDrawable = ResourcesCompat.getDrawable(resources,
-                R.drawable.message_bubble_incoming_no_arrow, theme);
-        mOutgoingBubbleNoArrowDrawable = ResourcesCompat.getDrawable(resources,
-                R.drawable.message_bubble_outgoing_no_arrow, theme);
         mAudioPlayButtonDrawable = ResourcesCompat.getDrawable(resources,
                 R.drawable.ic_play_light, theme);
         mAudioPauseButtonDrawable = ResourcesCompat.getDrawable(resources,
@@ -98,49 +93,72 @@ public class ConversationDrawables {
                 R.drawable.fastscroll_preview_left, theme);
         mFastScrollPreviewDrawableRight = ResourcesCompat.getDrawable(resources,
                 R.drawable.fastscroll_preview_right, theme);
+        mIncomingBubbleColor = resources.getColor(R.color.message_bubble_color_incoming, theme);
         mOutgoingBubbleColor = resources.getColor(R.color.message_bubble_color_outgoing, theme);
         mIncomingErrorBubbleColor =
                 resources.getColor(R.color.message_error_bubble_color_incoming, theme);
         mIncomingAudioButtonColor =
                 resources.getColor(R.color.message_audio_button_color_incoming, theme);
+        mOutgoingAudioButtonColor =
+                resources.getColor(R.color.message_audio_button_color_outgoing, theme);
         mSelectedBubbleColor = resources.getColor(R.color.message_bubble_color_selected, theme);
         mThemeColor = resources.getColor(R.color.primary_color, theme);
-        mColors = resources.obtainTypedArray(R.array.letter_tile_colors);
+        mBubbleCornerLarge = resources.getDimension(R.dimen.message_bubble_corner_large);
+        mBubbleCornerSmall = resources.getDimension(R.dimen.message_bubble_corner_small);
     }
 
     public Drawable getBubbleDrawable(final boolean selected, final boolean incoming,
                                       final boolean isError, final String identifier) {
-        final Drawable protoDrawable;
-        if (incoming) {
-            protoDrawable = mIncomingBubbleNoArrowDrawable;
-        } else {
-            protoDrawable = mOutgoingBubbleNoArrowDrawable;
-        }
+        return getBubbleDrawable(selected, incoming, isError, false, false);
+    }
 
-        int color;
+    public Drawable getBubbleDrawable(final boolean selected, final boolean incoming,
+                                      final boolean isError, final boolean clusterWithPrev,
+                                      final boolean clusterWithNext) {
+        final int color;
         if (selected) {
             color = mSelectedBubbleColor;
         } else if (incoming) {
-            if (isError) {
-                color = mIncomingErrorBubbleColor;
-            } else {
-                if (identifier != null &&
-                        mContext.getResources().getBoolean(R.bool.contact_colors)) {
-                    int idcolor = Math.abs(identifier.hashCode()) % mColors.length();
-                    color = mColors.getColor(idcolor, mThemeColor);
-                } else {
-                    color = mThemeColor;
-                }
-            }
+            color = isError ? mIncomingErrorBubbleColor : mIncomingBubbleColor;
         } else {
             color = mOutgoingBubbleColor;
         }
 
-        return ImageUtils.getTintedDrawable(mContext, protoDrawable, color);
+        final float large = mBubbleCornerLarge;
+        final float small = mBubbleCornerSmall;
+        final boolean isRtl = UiUtils.isRtlMode();
+        final boolean alignStart = incoming ^ isRtl;
+
+        final float topLeft;
+        final float topRight;
+        final float bottomRight;
+        final float bottomLeft;
+        if (alignStart) {
+            topLeft = clusterWithPrev ? small : large;
+            topRight = large;
+            bottomRight = large;
+            bottomLeft = clusterWithNext ? small : large;
+        } else {
+            topLeft = large;
+            topRight = clusterWithPrev ? small : large;
+            bottomRight = clusterWithNext ? small : large;
+            bottomLeft = large;
+        }
+
+        final GradientDrawable drawable = new GradientDrawable();
+        drawable.setShape(GradientDrawable.RECTANGLE);
+        drawable.setColor(color);
+        drawable.setCornerRadii(new float[] {
+                topLeft, topLeft,
+                topRight, topRight,
+                bottomRight, bottomRight,
+                bottomLeft, bottomLeft
+        });
+        return drawable;
     }
 
     private int getAudioButtonColor(final boolean incoming) {
-        return incoming ? mIncomingAudioButtonColor : mThemeColor;
+        return incoming ? mIncomingAudioButtonColor : mOutgoingAudioButtonColor;
     }
 
     public Drawable getPlayButtonDrawable(final boolean incoming) {

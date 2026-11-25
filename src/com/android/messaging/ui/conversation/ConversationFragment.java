@@ -50,6 +50,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -88,6 +89,7 @@ import com.android.messaging.datamodel.data.ParticipantData;
 import com.android.messaging.datamodel.data.SubscriptionListData.SubscriptionListEntry;
 import com.android.messaging.ui.AttachmentPreview;
 import com.android.messaging.ui.BugleActionBarActivity;
+import com.android.messaging.ui.ContactIconView;
 import com.android.messaging.ui.ConversationDrawables;
 import com.android.messaging.ui.SnackBar;
 import com.android.messaging.ui.UIIntents;
@@ -147,6 +149,7 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
     private ConversationFastScroller mFastScroller;
 
     private View mConversationComposeDivider;
+    private ImageButton mScrollToBottomButton;
     private ChangeDefaultSmsAppHelper mChangeDefaultSmsAppHelper;
 
     private String mConversationId;
@@ -260,9 +263,11 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
                         mScrollToDismissHandled = true;
                     }
                 }
-                if (mWasScrolledToBottom != isScrolledToBottom()) {
-                    mConversationComposeDivider.animate().alpha(isScrolledToBottom() ? 0 : 1);
-                    mWasScrolledToBottom = isScrolledToBottom();
+                final boolean scrolledToBottom = isScrolledToBottom();
+                if (mWasScrolledToBottom != scrolledToBottom) {
+                    mConversationComposeDivider.animate().alpha(scrolledToBottom ? 0 : 1);
+                    updateScrollToBottomButton(!scrolledToBottom);
+                    mWasScrolledToBottom = scrolledToBottom;
                 }
             }
     };
@@ -596,6 +601,10 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
         }
 
         mConversationComposeDivider = view.findViewById(R.id.conversation_compose_divider);
+        mScrollToBottomButton = view.findViewById(R.id.scroll_to_bottom_button);
+        if (mScrollToBottomButton != null) {
+            mScrollToBottomButton.setOnClickListener(v -> scrollToBottom(true /* smoothScroll */));
+        }
         mScrollToDismissThreshold = ViewConfiguration.get(getActivity()).getScaledTouchSlop();
         mRecyclerView.addOnScrollListener(mListScrollListener);
         mFastScroller = ConversationFastScroller.addTo(mRecyclerView,
@@ -608,6 +617,25 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
                 mBinding.getData().getConversationId()), this);
 
         return view;
+    }
+
+    private void updateScrollToBottomButton(final boolean show) {
+        if (mScrollToBottomButton == null) {
+            return;
+        }
+        if (show) {
+            if (mScrollToBottomButton.getVisibility() != View.VISIBLE) {
+                mScrollToBottomButton.setAlpha(0f);
+                mScrollToBottomButton.setVisibility(View.VISIBLE);
+            }
+            mScrollToBottomButton.animate().alpha(1f).setDuration(150).withEndAction(null);
+        } else if (mScrollToBottomButton.getVisibility() == View.VISIBLE) {
+            mScrollToBottomButton.animate().alpha(0f).setDuration(150).withEndAction(() -> {
+                if (mScrollToBottomButton != null) {
+                    mScrollToBottomButton.setVisibility(View.GONE);
+                }
+            });
+        }
     }
 
     private void scrollToPosition(final int targetPosition, final boolean smoothScroll) {
@@ -1467,9 +1495,11 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
     }
 
     private void updateActionAndStatusBarColor(final ActionBar actionBar) {
-        final int themeColor = ConversationDrawables.get().getConversationThemeColor();
-        actionBar.setBackgroundDrawable(new ColorDrawable(themeColor));
-        UiUtils.setStatusBarColor(getActivity(), themeColor);
+        final int surfaceColor = getResources().getColor(
+                R.color.window_background, getActivity().getTheme());
+        actionBar.setBackgroundDrawable(new ColorDrawable(surfaceColor));
+        actionBar.setElevation(0);
+        UiUtils.setStatusBarColor(getActivity(), surfaceColor);
     }
 
     public void updateActionBar(final ActionBar actionBar) {
@@ -1486,8 +1516,26 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
                 final LayoutInflater inflator = (LayoutInflater)
                         getActivity().getSystemService(Context.LAYOUT_INFLATER_SERVICE);
                 customView = inflator.inflate(R.layout.action_bar_conversation_name, null);
-                customView.setOnClickListener(v -> onBackPressed());
+                customView.setOnClickListener(v -> {
+                    if (mBinding.isBound() && mBinding.getData().getParticipantsLoaded()) {
+                        UIIntents.get().launchPeopleAndOptionsActivity(
+                                getActivity(), mConversationId);
+                    }
+                });
                 actionBar.setCustomView(customView);
+            }
+
+            final ContactIconView conversationBarIcon =
+                    customView.findViewById(R.id.conversation_bar_icon);
+            if (conversationBarIcon != null && mBinding.isBound()) {
+                final String iconString = mBinding.getData().getIcon();
+                if (!TextUtils.isEmpty(iconString)) {
+                    conversationBarIcon.setImageClickHandlerDisabled(true);
+                    conversationBarIcon.setImageResourceUri(Uri.parse(iconString));
+                    conversationBarIcon.setVisibility(View.VISIBLE);
+                } else {
+                    conversationBarIcon.setVisibility(View.GONE);
+                }
             }
 
             final TextView conversationNameView = customView.findViewById(R.id.conversation_title);

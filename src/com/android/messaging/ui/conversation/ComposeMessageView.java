@@ -65,6 +65,7 @@ import com.android.messaging.ui.AttachmentPreview;
 import com.android.messaging.ui.BugleActionBarActivity;
 import com.android.messaging.ui.PlainTextEditText;
 import com.android.messaging.ui.conversation.ConversationInputManager.ConversationInputSink;
+import com.android.messaging.ui.mediapicker.MediaPicker;
 import com.android.messaging.util.AccessibilityUtil;
 import com.android.messaging.util.Assert;
 import com.android.messaging.util.AvatarUriUtil;
@@ -124,6 +125,7 @@ public class ComposeMessageView extends LinearLayout
     private TextView mMmsIndicator;
     private SimIconView mSelfSendIcon;
     private ImageButton mSendButton;
+    private ImageButton mRecordAudioButton;
     private View mSubjectView;
     private ImageButton mDeleteSubjectButton;
     private AttachmentPreview mAttachmentPreview;
@@ -163,7 +165,7 @@ public class ComposeMessageView extends LinearLayout
     };
 
     public ComposeMessageView(final Context context, final AttributeSet attrs) {
-        super(new ContextThemeWrapper(context, R.style.ColorAccentBlueOverrideStyle), attrs);
+        super(context, attrs);
         mOriginalContext = context;
         mBinding = BindingBase.createBinding(this);
     }
@@ -287,6 +289,13 @@ public class ComposeMessageView extends LinearLayout
             // Showing the media picker is treated as starting to compose the message.
             mInputManager.showHideMediaPicker(true /* show */, true /* animate */);
         });
+
+        mRecordAudioButton = findViewById(R.id.record_audio_button);
+        if (mRecordAudioButton != null) {
+            mRecordAudioButton.setOnClickListener(clickView ->
+                    mInputManager.showHideMediaPicker(
+                            true /* show */, true /* animate */, MediaPicker.MEDIA_TYPE_AUDIO));
+        }
 
         mAttachmentPreview = findViewById(R.id.attachment_draft_view);
         mAttachmentPreview.setComposeMessageView(this);
@@ -666,7 +675,7 @@ public class ComposeMessageView extends LinearLayout
                     mMessageBodySize.setVisibility(View.VISIBLE);
                 }
             } else {
-                mMessageBodySize.setVisibility(View.INVISIBLE);
+                mMessageBodySize.setVisibility(View.GONE);
             }
         } else { // SMS case
             // Update the SMS text counter.
@@ -685,39 +694,42 @@ public class ComposeMessageView extends LinearLayout
                 mMessageBodySize.setText(counterText);
                 mMessageBodySize.setVisibility(View.VISIBLE);
             } else {
-                mMessageBodySize.setVisibility(View.INVISIBLE);
+                mMessageBodySize.setVisibility(View.GONE);
             }
         }
 
-        // Update the send message button. Self icon uri might be null if self participant data
-        // and/or conversation metadata hasn't been loaded by the host.
+        // Update the send / audio record / SIM selector buttons.
         final Uri selfSendButtonUri = getSelfSendButtonIconUri();
         int sendWidgetMode = SEND_WIDGET_MODE_SELF_AVATAR;
-        if (selfSendButtonUri != null) {
-            if (hasWorkingDraft && isDataLoadedForMessageSend()) {
-                UiUtils.revealOrHideViewWithAnimation(mSendButton, VISIBLE, null);
-                if (isOverriddenAvatarAGroup()) {
-                    // If the host has overriden the avatar to show a group avatar where the
-                    // send button sits, we have to hide the group avatar because it can be larger
-                    // than the send button and pieces of the avatar will stick out from behind
-                    // the send button.
-                    UiUtils.revealOrHideViewWithAnimation(mSelfSendIcon, GONE, null);
-                }
-                mMmsIndicator.setVisibility(draftMessageData.getIsMms() ? VISIBLE : INVISIBLE);
-                sendWidgetMode = SEND_WIDGET_MODE_SEND_BUTTON;
-            } else {
+        if (hasWorkingDraft && isDataLoadedForMessageSend()) {
+            UiUtils.revealOrHideViewWithAnimation(mSendButton, VISIBLE, null);
+            if (mRecordAudioButton != null) {
+                mRecordAudioButton.setVisibility(GONE);
+            }
+            mSelfSendIcon.setVisibility(GONE);
+            mMmsIndicator.setVisibility(draftMessageData.getIsMms() ? VISIBLE : GONE);
+            sendWidgetMode = SEND_WIDGET_MODE_SEND_BUTTON;
+        } else {
+            UiUtils.revealOrHideViewWithAnimation(mSendButton, GONE, null);
+            if (mRecordAudioButton != null) {
+                UiUtils.revealOrHideViewWithAnimation(mRecordAudioButton, VISIBLE, null);
+            }
+            mMmsIndicator.setVisibility(GONE);
+            final boolean showSimOrGroupAvatar = selfSendButtonUri != null
+                    && mConversationDataModel != null
+                    && mConversationDataModel.isBound()
+                    && (shouldShowSimSelector(mConversationDataModel.getData())
+                            || isOverriddenAvatarAGroup());
+            if (showSimOrGroupAvatar) {
                 mSelfSendIcon.setImageResourceUri(selfSendButtonUri);
-                if (isOverriddenAvatarAGroup()) {
-                    UiUtils.revealOrHideViewWithAnimation(mSelfSendIcon, VISIBLE, null);
-                }
-                UiUtils.revealOrHideViewWithAnimation(mSendButton, GONE, null);
-                mMmsIndicator.setVisibility(INVISIBLE);
+                mSelfSendIcon.setVisibility(VISIBLE);
                 if (shouldShowSimSelector(mConversationDataModel.getData())) {
                     sendWidgetMode = SEND_WIDGET_MODE_SIM_SELECTOR;
                 }
+            } else {
+                mSelfSendIcon.setImageResourceUri(null);
+                mSelfSendIcon.setVisibility(GONE);
             }
-        } else {
-            mSelfSendIcon.setImageResourceUri(null);
         }
 
         if (mSendWidgetMode != sendWidgetMode || sendWidgetMode == SEND_WIDGET_MODE_SIM_SELECTOR) {

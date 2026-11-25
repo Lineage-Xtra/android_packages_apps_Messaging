@@ -121,9 +121,11 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
     private ViewGroup mSwipeableContainer;
     private ViewGroup mCrossSwipeBackground;
     private ViewGroup mSwipeableContent;
+    private ViewGroup mCardContainer;
     private TextView mConversationNameView;
     private ImageView mWorkProfileIconView;
     private ImageView mPinIndicatorView;
+    private View mUnreadIndicatorView;
     private TextView mSnippetTextView;
     private TextView mSubjectTextView;
     private TextView mTimestampTextView;
@@ -148,11 +150,13 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
         mSwipeableContainer = findViewById(R.id.swipeableContainer);
         mCrossSwipeBackground = findViewById(R.id.crossSwipeBackground);
         mSwipeableContent = findViewById(R.id.swipeableContent);
+        mCardContainer = findViewById(R.id.conversation_card_container);
         mConversationNameView = findViewById(R.id.conversation_name);
         mSnippetTextView = findViewById(R.id.conversation_snippet);
         mSubjectTextView = findViewById(R.id.conversation_subject);
         mWorkProfileIconView = findViewById(R.id.work_profile_icon);
         mPinIndicatorView = findViewById(R.id.pin_indicator);
+        mUnreadIndicatorView = findViewById(R.id.unread_indicator);
         mTimestampTextView = findViewById(R.id.conversation_timestamp);
         mContactIconView = findViewById(R.id.conversation_icon);
         mContactCheckmarkView = findViewById(R.id.conversation_checkmark);
@@ -404,9 +408,13 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
         setContentDescription(buildContentDescription(resources, mData,
                 mConversationNameView.getPaint()));
 
-        // Bind the pin indicator
+        // Bind the pin indicator and unread dot
         final boolean isPinned = mData.getIsPinned();
         mPinIndicatorView.setVisibility(isPinned ? View.VISIBLE : View.GONE);
+        if (mUnreadIndicatorView != null) {
+            mUnreadIndicatorView.setVisibility(
+                    (!mData.getIsRead() && !mData.getShowDraft()) ? View.VISIBLE : View.GONE);
+        }
 
         final boolean isDefaultSmsApp = PhoneUtils.getDefault().isDefaultSmsApp();
         // don't show the error state unless we're the default sms app
@@ -443,6 +451,9 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
 
         final boolean isSelected = mHostInterface.isConversationSelected(mData.getConversationId());
         setSelected(isSelected);
+        if (mCardContainer != null) {
+            mCardContainer.setSelected(isSelected);
+        }
         Uri iconUri = null;
         int contactIconVisibility = GONE;
         int checkmarkVisiblity = GONE;
