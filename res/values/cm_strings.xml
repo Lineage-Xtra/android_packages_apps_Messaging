@@ -35,4 +35,8 @@
     <string name="record_audio_button_content_description">Record audio message</string>
     <string name="clear_search_content_description">Clear search</string>
     <string name="more_options_content_description">More options</string>
+    <string name="emoji_button_content_description">Open emoji picker</string>
+    <string name="keyboard_button_content_description">Switch to keyboard</string>
+    <string name="emoji_backspace_content_description">Backspace</string>
+    <string name="remove_attachment_content_description">Remove attachment</string>
 </resources>

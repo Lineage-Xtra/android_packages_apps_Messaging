@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2015 The Android Open Source Project
- * Copyright (C) 2024-2025 The LineageOS Project
+ * Copyright (C) 2024-2026 The LineageOS Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,15 +20,20 @@ package com.android.messaging.ui;
 import android.animation.Animator;
 import android.animation.ObjectAnimator;
 import android.content.Context;
+import android.graphics.Outline;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
-import android.widget.ScrollView;
+import android.widget.LinearLayout;
 
 import com.android.messaging.R;
 import com.android.messaging.datamodel.data.DraftMessageData;
@@ -39,27 +44,26 @@ import com.android.messaging.ui.MultiAttachmentLayout.OnAttachmentClickListener;
 import com.android.messaging.ui.animation.PopupTransitionAnimation;
 import com.android.messaging.ui.conversation.ComposeMessageView;
 import com.android.messaging.ui.conversation.ConversationFragment;
-import com.android.messaging.util.Assert;
-import com.android.messaging.util.ThreadUtil;
 import com.android.messaging.util.UiUtils;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class AttachmentPreview extends ScrollView implements OnAttachmentClickListener {
-    private FrameLayout mAttachmentView;
+/**
+ * Horizontal scrollable strip of rounded attachment preview tiles inside the compose pill,
+ * each with its own top-right remove button.
+ */
+public class AttachmentPreview extends FrameLayout implements OnAttachmentClickListener {
+    private HorizontalScrollView mScrollView;
+    private LinearLayout mAttachmentStrip;
     private ComposeMessageView mComposeMessageView;
-    private ImageButton mCloseButton;
     private int mAnimatedHeight = -1;
     private Animator mCloseGapAnimator;
-    private boolean mPendingFirstUpdate;
     private final Handler mHandler;
     private Runnable mHideRunnable;
     private boolean mPendingHideCanceled;
 
     private PopupTransitionAnimation mPopupTransitionAnimation;
-
-    private static final int CLOSE_BUTTON_REVEAL_STAGGER_MILLIS = 300;
 
     public AttachmentPreview(final Context context, final AttributeSet attrs) {
         super(context, attrs);
@@ -69,24 +73,8 @@ public class AttachmentPreview extends ScrollView implements OnAttachmentClickLi
     @Override
     protected void onFinishInflate() {
         super.onFinishInflate();
-        mCloseButton = findViewById(R.id.close_button);
-        mCloseButton.setOnClickListener(view -> mComposeMessageView.clearAttachments());
-
-        mAttachmentView = findViewById(R.id.attachment_view);
-
-        // The attachment preview is a scroll view so that it can show the bottom portion of the
-        // attachment whenever the space is tight (e.g. when in landscape mode). Per design
-        // request we'd like to make the attachment view always scrolled to the bottom.
-        addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight,
-                                   oldBottom) -> post(() ->
-        {
-            final int childCount = getChildCount();
-            if (childCount > 0) {
-                final View lastChild = getChildAt(childCount - 1);
-                scrollTo(getScrollX(), lastChild.getBottom() - getHeight());
-            }
-        }));
-        mPendingFirstUpdate = true;
+        mScrollView = findViewById(R.id.attachment_scroll_view);
+        mAttachmentStrip = findViewById(R.id.attachment_strip);
     }
 
     public void setComposeMessageView(final ComposeMessageView composeMessageView) {
@@ -107,145 +95,134 @@ public class AttachmentPreview extends ScrollView implements OnAttachmentClickLi
 
     public void hideAttachmentPreview() {
         if (getVisibility() != GONE) {
-            UiUtils.revealOrHideViewWithAnimation(mCloseButton, GONE,
-                    null /* onFinishRunnable */);
             startCloseGapAnimationOnAttachmentClear();
 
-            if (mAttachmentView.getChildCount() > 0) {
+            if (mAttachmentStrip.getChildCount() > 0) {
                 mPendingHideCanceled = false;
-                final View viewToHide = mAttachmentView.getChildCount() > 1 ?
-                        mAttachmentView : mAttachmentView.getChildAt(0);
-                UiUtils.revealOrHideViewWithAnimation(viewToHide, INVISIBLE, () -> {
-                    // Only hide if we are didn't get overruled by showing
+                UiUtils.revealOrHideViewWithAnimation(mAttachmentStrip, INVISIBLE, () -> {
                     if (!mPendingHideCanceled) {
                         stopPopupAnimation();
-                        mAttachmentView.removeAllViews();
+                        mAttachmentStrip.removeAllViews();
                         setVisibility(GONE);
                     }
                 });
             } else {
-                mAttachmentView.removeAllViews();
+                mAttachmentStrip.removeAllViews();
                 setVisibility(GONE);
             }
         }
     }
 
-    // returns true if we have attachments
     public void onAttachmentsChanged(final DraftMessageData draftMessageData) {
-        final boolean isFirstUpdate = mPendingFirstUpdate;
         final List<MessagePartData> attachments = draftMessageData.getReadOnlyAttachments();
         final List<PendingAttachmentData> pendingAttachments =
                 draftMessageData.getReadOnlyPendingAttachments();
 
         // Any change in attachments would invalidate the animated height animation.
         cancelCloseGapAnimation();
-        mPendingFirstUpdate = false;
 
         final int combinedAttachmentCount = attachments.size() + pendingAttachments.size();
-        mCloseButton.setContentDescription(getResources()
-                .getQuantityString(R.plurals.attachment_preview_close_content_description,
-                        combinedAttachmentCount));
         if (combinedAttachmentCount == 0) {
             mHideRunnable = () -> {
                 mHideRunnable = null;
-                // Only start the hiding if there are still no attachments
                 if (attachments.size() + pendingAttachments.size() == 0) {
                     hideAttachmentPreview();
                 }
             };
             if (draftMessageData.isSending()) {
-                // Wait to hide until the message is ready to start animating
-                // We'll execute immediately when the animation triggers
                 mHandler.postDelayed(mHideRunnable,
                         ConversationFragment.MESSAGE_ANIMATION_MAX_WAIT);
             } else {
-                // Run immediately when clearing attachments
                 mHideRunnable.run();
             }
             return;
         }
 
-        cancelPendingHide();  // We're showing
-        if (getVisibility() != VISIBLE) {
+        cancelPendingHide();
+        final boolean wasHidden = getVisibility() != VISIBLE;
+        final int previousChildCount = mAttachmentStrip.getChildCount();
+        if (wasHidden) {
             setVisibility(VISIBLE);
-            mAttachmentView.setVisibility(VISIBLE);
-
-            // Don't animate in the close button if this is the first update after view creation.
-            // This is the initial draft load from database for pre-existing drafts.
-            if (!isFirstUpdate) {
-                // Reveal the close button after the view animates in.
-                mCloseButton.setVisibility(INVISIBLE);
-                ThreadUtil.getMainThreadHandler().postDelayed(() ->
-                        UiUtils.revealOrHideViewWithAnimation(mCloseButton, VISIBLE,
-                                null /* onFinishRunnable */),
-                        UiUtils.MEDIAPICKER_TRANSITION_DURATION +
-                                CLOSE_BUTTON_REVEAL_STAGGER_MILLIS);
-            }
         }
+        mAttachmentStrip.setVisibility(VISIBLE);
 
-        // Merge the pending attachment list with real attachment.  Design would prefer these be
-        // in LIFO order user can see added images past the 5th one but we also want them to be in
-        // order and we want it to be WYSIWYG.
-        final List<MessagePartData> combinedAttachments = new ArrayList<>();
+        final List<MessagePartData> combinedAttachments = new ArrayList<>(combinedAttachmentCount);
         combinedAttachments.addAll(attachments);
         combinedAttachments.addAll(pendingAttachments);
 
+        mAttachmentStrip.removeAllViews();
         final LayoutInflater layoutInflater = LayoutInflater.from(getContext());
-        if (combinedAttachmentCount > 1) {
-            MultiAttachmentLayout multiAttachmentLayout = null;
-            Rect transitionRect = null;
-            if (mAttachmentView.getChildCount() > 0) {
-                final View firstChild = mAttachmentView.getChildAt(0);
-                if (firstChild instanceof MultiAttachmentLayout) {
-                    Assert.equals(1, mAttachmentView.getChildCount());
-                    multiAttachmentLayout = (MultiAttachmentLayout) firstChild;
-                    multiAttachmentLayout.bindAttachments(combinedAttachments,
-                            null /* transitionRect */, combinedAttachmentCount);
-                } else {
-                    transitionRect = new Rect(firstChild.getLeft(), firstChild.getTop(),
-                            firstChild.getRight(), firstChild.getBottom());
-                }
-            }
-            if (multiAttachmentLayout == null) {
-                multiAttachmentLayout = AttachmentPreviewFactory.createMultiplePreview(
-                        getContext(), this);
-                multiAttachmentLayout.bindAttachments(combinedAttachments, transitionRect,
-                        combinedAttachmentCount);
-                mAttachmentView.removeAllViews();
-                mAttachmentView.addView(multiAttachmentLayout);
-            }
-        } else {
-            final MessagePartData attachment = combinedAttachments.get(0);
-            boolean shouldAnimate = true;
-            if (mAttachmentView.getChildCount() > 0) {
-                // If we are going from N->1 attachments, try to use the current bounds
-                // bounds as the starting rect.
-                shouldAnimate = false;
-                final View firstChild = mAttachmentView.getChildAt(0);
-                if (firstChild instanceof MultiAttachmentLayout &&
-                        attachment instanceof MediaPickerMessagePartData) {
-                    final View leftoverView = ((MultiAttachmentLayout) firstChild)
-                            .findViewForAttachment(attachment);
-                    if (leftoverView != null) {
-                        final Rect currentRect = UiUtils.getMeasuredBoundsOnScreen(leftoverView);
-                        if (!currentRect.isEmpty() &&
-                                attachment instanceof MediaPickerMessagePartData) {
-                            ((MediaPickerMessagePartData) attachment).setStartRect(currentRect);
-                            shouldAnimate = true;
-                        }
+        final int tileSize = Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 84, getResources().getDisplayMetrics()));
+        final float cornerRadius = getResources().getDimension(
+                R.dimen.attachment_rounded_corner_radius);
+
+        View firstAnimatedTile = null;
+        for (int i = 0; i < combinedAttachments.size(); i++) {
+            final MessagePartData attachment = combinedAttachments.get(i);
+            final View tileRoot = layoutInflater.inflate(
+                    R.layout.attachment_preview_tile, mAttachmentStrip, false);
+            final FrameLayout tileContent = tileRoot.findViewById(R.id.attachment_tile_content);
+            final ImageButton removeButton = tileRoot.findViewById(
+                    R.id.attachment_tile_close_button);
+
+            final boolean useSquareThumbnail = attachment instanceof PendingAttachmentData
+                    || attachment.isImage()
+                    || attachment.isVideo();
+            final int viewType = useSquareThumbnail
+                    ? AttachmentPreviewFactory.TYPE_MULTIPLE
+                    : AttachmentPreviewFactory.TYPE_SINGLE;
+            final View previewView = AttachmentPreviewFactory.createAttachmentPreview(
+                    layoutInflater, attachment, tileContent, viewType,
+                    true /* startImageRequest */, this);
+            if (previewView != null) {
+                if (useSquareThumbnail) {
+                    final ViewGroup.LayoutParams contentLp = tileContent.getLayoutParams();
+                    contentLp.width = tileSize;
+                    contentLp.height = tileSize;
+                    tileContent.setLayoutParams(contentLp);
+
+                    previewView.setLayoutParams(new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT));
+                    final View pendingImage = previewView.findViewById(R.id.pending_item_view);
+                    if (pendingImage != null) {
+                        final ViewGroup.LayoutParams pendingLp = pendingImage.getLayoutParams();
+                        pendingLp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                        pendingLp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                        pendingImage.setLayoutParams(pendingLp);
+                        pendingImage.setBackgroundColor(getResources().getColor(
+                                R.color.surface_container_high, getContext().getTheme()));
                     }
+                    tileContent.setOutlineProvider(new ViewOutlineProvider() {
+                        @Override
+                        public void getOutline(final View view, final Outline outline) {
+                            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
+                                    cornerRadius);
+                        }
+                    });
+                    tileContent.setClipToOutline(true);
                 }
+                tileContent.addView(previewView);
             }
-            mAttachmentView.removeAllViews();
-            final View attachmentView = AttachmentPreviewFactory.createAttachmentPreview(
-                    layoutInflater, attachment, mAttachmentView,
-                    AttachmentPreviewFactory.TYPE_SINGLE, true /* startImageRequest */, this);
-            if (attachmentView != null) {
-                mAttachmentView.addView(attachmentView);
-                if (shouldAnimate) {
-                    tryAnimateViewIn(attachment, attachmentView);
+
+            removeButton.setOnClickListener(v -> {
+                if (mComposeMessageView != null) {
+                    mComposeMessageView.removeAttachment(attachment);
                 }
+            });
+
+            mAttachmentStrip.addView(tileRoot);
+            if (i == 0) {
+                firstAnimatedTile = tileRoot;
             }
+        }
+
+        if (wasHidden && combinedAttachmentCount == 1 && firstAnimatedTile != null) {
+            tryAnimateViewIn(combinedAttachments.get(0), firstAnimatedTile);
+        }
+        if (combinedAttachments.size() > previousChildCount && mScrollView != null) {
+            mScrollView.post(() -> mScrollView.fullScroll(View.FOCUS_RIGHT));
         }
     }
 
@@ -253,8 +230,6 @@ public class AttachmentPreview extends ScrollView implements OnAttachmentClickLi
         if (mHideRunnable == null) {
             return;
         }
-
-        // Run the hide animation at the same time as the message animation
         mHandler.removeCallbacks(mHideRunnable);
         setVisibility(View.INVISIBLE);
         mHideRunnable.run();
@@ -283,12 +258,7 @@ public class AttachmentPreview extends ScrollView implements OnAttachmentClickLi
         }
     }
 
-    /**
-     * Kicks off an animation to animate the layout change for closing the gap between the
-     * message list and the compose message box when the attachments are cleared.
-     */
     private void startCloseGapAnimationOnAttachmentClear() {
-        // Cancel existing animation.
         cancelCloseGapAnimation();
         mCloseGapAnimator = ObjectAnimator.ofInt(this, "animatedHeight", getHeight(), 0);
         mCloseGapAnimator.start();

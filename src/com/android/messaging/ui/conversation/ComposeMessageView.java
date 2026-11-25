@@ -130,6 +130,8 @@ public class ComposeMessageView extends LinearLayout
     private ImageButton mDeleteSubjectButton;
     private AttachmentPreview mAttachmentPreview;
     private ImageButton mAttachMediaButton;
+    private ImageButton mEmojiButton;
+    private ComposeEmojiPickerView mEmojiPickerView;
 
     private final Binding<DraftMessageData> mBinding;
     private IComposeMessageViewHost mHost;
@@ -202,10 +204,12 @@ public class ComposeMessageView extends LinearLayout
         mComposeEditText.addTextChangedListener(this);
         mComposeEditText.setOnFocusChangeListener((v, hasFocus) -> {
             if (v == mComposeEditText && hasFocus) {
+                hideEmojiPicker();
                 mHost.onComposeEditTextFocused();
             }
         });
         mComposeEditText.setOnClickListener(arg0 -> {
+            hideEmojiPicker();
             if (mHost.shouldHideAttachmentsWhenSimSelectorShown()) {
                 hideSimSelector();
             }
@@ -219,6 +223,7 @@ public class ComposeMessageView extends LinearLayout
 
         mSelfSendIcon = findViewById(R.id.self_send_icon);
         mSelfSendIcon.setOnClickListener(v -> {
+            hideEmojiPicker();
             boolean shown = mInputManager.toggleSimSelector(true /* animate */,
                     getSelfSubscriptionListEntry());
             hideAttachmentsWhenShowingSims(shown);
@@ -286,15 +291,36 @@ public class ComposeMessageView extends LinearLayout
 
         mAttachMediaButton = findViewById(R.id.attach_media_button);
         mAttachMediaButton.setOnClickListener(clickView -> {
+            hideEmojiPicker();
             // Showing the media picker is treated as starting to compose the message.
             mInputManager.showHideMediaPicker(true /* show */, true /* animate */);
         });
 
         mRecordAudioButton = findViewById(R.id.record_audio_button);
         if (mRecordAudioButton != null) {
-            mRecordAudioButton.setOnClickListener(clickView ->
-                    mInputManager.showHideMediaPicker(
-                            true /* show */, true /* animate */, MediaPicker.MEDIA_TYPE_AUDIO));
+            mRecordAudioButton.setOnClickListener(clickView -> {
+                hideEmojiPicker();
+                mInputManager.showHideMediaPicker(
+                        true /* show */, true /* animate */, MediaPicker.MEDIA_TYPE_AUDIO);
+            });
+        }
+
+        mEmojiPickerView = findViewById(R.id.emoji_picker_view);
+        mEmojiButton = findViewById(R.id.emoji_button);
+        if (mEmojiButton != null && mEmojiPickerView != null) {
+            mEmojiButton.setOnClickListener(v -> toggleEmojiPicker());
+            mEmojiPickerView.setOnEmojiListener(new ComposeEmojiPickerView.OnEmojiListener() {
+                @Override
+                public void onEmojiSelected(final String emoji) {
+                    insertEmoji(emoji);
+                }
+
+                @Override
+                public void onBackspaceClicked() {
+                    mComposeEditText.dispatchKeyEvent(
+                            new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
+                }
+            });
         }
 
         mAttachmentPreview = findViewById(R.id.attachment_draft_view);
@@ -554,6 +580,18 @@ public class ComposeMessageView extends LinearLayout
     public void clearAttachments() {
         mBinding.getData().clearAttachments(mHost.getAttachmentsClearedFlags());
         mHost.onAttachmentsCleared();
+    }
+
+    public void removeAttachment(final MessagePartData attachment) {
+        final DraftMessageData data = mBinding.getData();
+        if (attachment instanceof PendingAttachmentData) {
+            data.removePendingAttachment((PendingAttachmentData) attachment);
+        } else {
+            data.removeAttachment(attachment);
+        }
+        if (!data.hasAttachments() && !data.hasPendingAttachments()) {
+            mHost.onAttachmentsCleared();
+        }
     }
 
     public void requestDraftMessage(boolean clearLocalDraft) {
@@ -932,6 +970,7 @@ public class ComposeMessageView extends LinearLayout
     }
 
     public void hideAllComposeInputs(final boolean animate) {
+        hideEmojiPicker();
         mInputManager.hideAllInputs(animate);
     }
 
@@ -944,7 +983,53 @@ public class ComposeMessageView extends LinearLayout
     }
 
     public boolean onBackPressed() {
+        if (hideEmojiPicker()) {
+            return true;
+        }
         return mInputManager.onBackPressed();
+    }
+
+    private void toggleEmojiPicker() {
+        if (mEmojiPickerView == null) {
+            return;
+        }
+        if (mEmojiPickerView.getVisibility() == View.VISIBLE) {
+            hideEmojiPicker();
+            mComposeEditText.requestFocus();
+            mInputManager.showHideImeKeyboard(true, true);
+        } else {
+            mInputManager.hideAllInputs(false);
+            mEmojiPickerView.setVisibility(View.VISIBLE);
+            if (mEmojiButton != null) {
+                mEmojiButton.setImageResource(R.drawable.ic_keyboard_m3);
+                mEmojiButton.setContentDescription(
+                        getResources().getString(R.string.keyboard_button_content_description));
+            }
+        }
+    }
+
+    private boolean hideEmojiPicker() {
+        if (mEmojiPickerView != null && mEmojiPickerView.getVisibility() == View.VISIBLE) {
+            mEmojiPickerView.setVisibility(View.GONE);
+            if (mEmojiButton != null) {
+                mEmojiButton.setImageResource(R.drawable.ic_emoji_m3);
+                mEmojiButton.setContentDescription(
+                        getResources().getString(R.string.emoji_button_content_description));
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void insertEmoji(final String emoji) {
+        if (mComposeEditText == null || emoji == null) {
+            return;
+        }
+        final int start = Math.max(0, mComposeEditText.getSelectionStart());
+        final int end = Math.max(0, mComposeEditText.getSelectionEnd());
+        final int min = Math.min(start, end);
+        final int max = Math.max(start, end);
+        mComposeEditText.getText().replace(min, max, emoji);
     }
 
     public boolean onNavigationUpPressed() {
