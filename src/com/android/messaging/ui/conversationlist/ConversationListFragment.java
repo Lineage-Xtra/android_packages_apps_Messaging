@@ -35,6 +35,7 @@ import android.view.ViewGroup;
 import android.view.ViewGroup.MarginLayoutParams;
 import android.view.ViewPropertyAnimator;
 import android.view.accessibility.AccessibilityManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.AbsListView;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -269,6 +270,33 @@ public class ConversationListFragment extends Fragment implements ConversationLi
         mSearchBarContainer.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
+    public boolean onBackPressed() {
+        if (isInSearchMode()) {
+            exitSearchMode();
+            return true;
+        }
+        return false;
+    }
+
+    private boolean isInSearchMode() {
+        return mSearchEditText != null
+                && (mSearchEditText.hasFocus() || !TextUtils.isEmpty(mSearchEditText.getText()));
+    }
+
+    private void exitSearchMode() {
+        if (mSearchEditText == null) {
+            return;
+        }
+        ImeUtil.get().hideImeKeyboard(getActivity(), mSearchEditText);
+        if (!TextUtils.isEmpty(mSearchEditText.getText())) {
+            mSearchEditText.setText("");
+        }
+        mSearchEditText.clearFocus();
+        if (getView() != null) {
+            getView().requestFocus();
+        }
+    }
+
     private void setupSearchBar() {
         if (mSearchEditText != null) {
             mSearchEditText.addTextChangedListener(new TextWatcher() {
@@ -289,6 +317,13 @@ public class ConversationListFragment extends Fragment implements ConversationLi
                 @Override
                 public void afterTextChanged(Editable s) {
                 }
+            });
+            mSearchEditText.setOnEditorActionListener((v, actionId, event) -> {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                    ImeUtil.get().hideImeKeyboard(getActivity(), v);
+                    return true;
+                }
+                return false;
             });
         }
         if (mSearchClearButton != null) {

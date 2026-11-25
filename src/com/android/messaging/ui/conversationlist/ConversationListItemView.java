@@ -136,6 +136,7 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
     private AsyncImageView mImagePreviewView;
     private AudioAttachmentView mAudioAttachmentView;
     private HostInterface mHostInterface;
+    private String mSearchSnippetOverride;
 
     public ConversationListItemView(final Context context, final AttributeSet attrs) {
         super(context, attrs);
@@ -365,8 +366,14 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
      * entry.
      */
     public void bind(final Cursor cursor, final HostInterface hostInterface) {
+        bind(cursor, hostInterface, null);
+    }
+
+    public void bind(final Cursor cursor, final HostInterface hostInterface,
+            final String searchSnippetOverride) {
         // Update our UI model
         mHostInterface = hostInterface;
+        mSearchSnippetOverride = searchSnippetOverride;
         mData.bind(cursor);
 
         resetAnimatingState();
@@ -650,6 +657,9 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
     }
 
     private String getSnippetText() {
+        if (!TextUtils.isEmpty(mSearchSnippetOverride)) {
+            return mSearchSnippetOverride;
+        }
         String snippetText = mData.getShowDraft() ?
                 mData.getDraftSnippetText() : mData.getSnippetText();
         final String previewContentType = mData.getShowDraft() ?

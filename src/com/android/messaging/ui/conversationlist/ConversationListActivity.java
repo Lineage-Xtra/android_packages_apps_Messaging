@@ -99,6 +99,8 @@ public class ConversationListActivity extends AbstractConversationListActivity {
     public void onBackPressed() {
         if (isInConversationListSelectMode()) {
             exitMultiSelectState();
+        } else if (mConversationListFragment != null && mConversationListFragment.onBackPressed()) {
+            return;
         } else {
             super.onBackPressed();
         }
