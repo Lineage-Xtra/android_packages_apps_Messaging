@@ -28,6 +28,8 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.android.messaging.R;
 import com.android.messaging.util.BugleActivityUtil;
@@ -57,10 +59,6 @@ public class BugleActionBarActivity extends AppCompatActivity implements ImeUtil
     // The menu for the action bar
     private Menu mActionBarMenu;
 
-    // Used to determine if a onDisplayHeightChanged was due to the IME opening or rotation of the
-    // device
-    private int mLastScreenHeight;
-
     @Override
     protected void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -68,7 +66,6 @@ public class BugleActionBarActivity extends AppCompatActivity implements ImeUtil
             return;
         }
 
-        mLastScreenHeight = getResources().getDisplayMetrics().heightPixels;
         LogUtil.v(LogUtil.BUGLE_TAG, this.getLocalClassName() + ".onCreate");
 
         getWindow().setStatusBarColor(getResources().getColor(R.color.window_background,
@@ -120,28 +117,17 @@ public class BugleActionBarActivity extends AppCompatActivity implements ImeUtil
 
     @Override
     public void onDisplayHeightChanged(final int heightSpecification) {
-        int screenHeight = getResources().getDisplayMetrics().heightPixels;
-
-        if (screenHeight != mLastScreenHeight) {
-            // Appears to be an orientation change, don't fire ime updates
-            mLastScreenHeight = screenHeight;
-            LogUtil.v(LogUtil.BUGLE_TAG, this.getLocalClassName() + ".onDisplayHeightChanged " +
-                    " screenHeight: " + screenHeight + " lastScreenHeight: " + mLastScreenHeight +
-                    " Skipped, appears to be orientation change.");
+        final WindowInsetsCompat rootInsets =
+                ViewCompat.getRootWindowInsets(getWindow().getDecorView());
+        if (rootInsets == null) {
             return;
         }
-        final ActionBar actionBar = getSupportActionBar();
-        if (actionBar != null && actionBar.isShowing()) {
-            screenHeight -= actionBar.getHeight();
-        }
-        final int height = View.MeasureSpec.getSize(heightSpecification);
 
         final boolean imeWasOpen = mImeOpen;
-        mImeOpen = screenHeight - height > 100;
+        mImeOpen = rootInsets.isVisible(WindowInsetsCompat.Type.ime());
 
         LogUtil.v(LogUtil.BUGLE_TAG, this.getLocalClassName() + ".onDisplayHeightChanged " +
-                "imeWasOpen: " + imeWasOpen + " mImeOpen: " + mImeOpen + " screenHeight: " +
-                screenHeight + " height: " + height);
+                "imeWasOpen: " + imeWasOpen + " mImeOpen: " + mImeOpen);
 
         if (imeWasOpen != mImeOpen) {
             for (final ImeUtil.ImeStateObserver observer : mImeStateObservers) {
@@ -162,6 +148,11 @@ public class BugleActionBarActivity extends AppCompatActivity implements ImeUtil
 
     @Override
     public boolean isImeOpen() {
+        final WindowInsetsCompat rootInsets =
+                ViewCompat.getRootWindowInsets(getWindow().getDecorView());
+        if (rootInsets != null) {
+            return rootInsets.isVisible(WindowInsetsCompat.Type.ime());
+        }
         return mImeOpen;
     }
 

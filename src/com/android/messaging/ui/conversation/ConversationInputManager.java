@@ -532,5 +532,14 @@ public class ConversationInputManager implements ConversationInput.ConversationI
             ImeUtil.get().hideImeKeyboard(mContext, mSink.getComposeEditText());
             return true;
         }
+
+        @Override
+        public boolean onBackPressed() {
+            if (!mImeStateHost.isImeOpen()) {
+                mShowing = false;
+                return false;
+            }
+            return super.onBackPressed();
+        }
     }
 }
