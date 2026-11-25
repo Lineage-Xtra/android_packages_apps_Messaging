@@ -18,8 +18,10 @@
 package com.android.messaging.ui.contact;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
@@ -40,6 +42,9 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.widget.Toolbar;
 import androidx.appcompat.widget.Toolbar.OnMenuItemClickListener;
+import androidx.core.content.res.ResourcesCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.core.view.MenuItemCompat;
 import androidx.fragment.app.Fragment;
 import androidx.loader.app.LoaderManager;
 
@@ -182,11 +187,26 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
         mCustomHeaderViewPager.setCurrentItem(0);
 
         mToolbar = view.findViewById(R.id.toolbar);
-        mToolbar.setNavigationIcon(R.drawable.ic_arrow_back_light);
+        final Drawable navIcon = ResourcesCompat.getDrawable(
+                getResources(), R.drawable.ic_arrow_back_light, requireActivity().getTheme());
+        final int toolbarIconColor = getResources().getColor(
+                R.color.text_primary, requireActivity().getTheme());
+        if (navIcon != null) {
+            final Drawable tintedNav = DrawableCompat.wrap(navIcon.mutate());
+            DrawableCompat.setTint(tintedNav, toolbarIconColor);
+            mToolbar.setNavigationIcon(tintedNav);
+        } else {
+            mToolbar.setNavigationIcon(R.drawable.ic_arrow_back_light);
+        }
         mToolbar.setNavigationContentDescription(R.string.back);
         mToolbar.setNavigationOnClickListener(v -> mHost.onBackButtonPressed());
 
         mToolbar.inflateMenu(R.menu.compose_menu);
+        final ColorStateList toolbarIconTint = ColorStateList.valueOf(toolbarIconColor);
+        final Menu menu = mToolbar.getMenu();
+        for (int i = 0; i < menu.size(); i++) {
+            MenuItemCompat.setIconTintList(menu.getItem(i), toolbarIconTint);
+        }
         mToolbar.setOnMenuItemClickListener(this);
 
         mComposeDivider = view.findViewById(R.id.compose_contact_divider);
@@ -229,6 +249,8 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
                 mRecipientTextView.setInputType(baseInputType | InputType.TYPE_CLASS_TEXT);
                 menuItem.setIcon(R.drawable.ic_numeric_dialpad);
             }
+            MenuItemCompat.setIconTintList(menuItem, ColorStateList.valueOf(
+                    getResources().getColor(R.color.text_primary, requireActivity().getTheme())));
             ImeUtil.get().showImeKeyboard(requireActivity(), mRecipientTextView);
             return true;
         } else if (itemId == R.id.action_add_more_participants) {

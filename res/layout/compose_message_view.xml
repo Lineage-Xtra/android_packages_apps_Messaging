@@ -64,6 +64,7 @@
                 android:layout_height="wrap_content"
                 android:background="@null"
                 android:src="@drawable/ic_remove_light"
+                app:tint="@color/text_secondary"
                 android:translationY="@dimen/compose_message_subject_cancel_top_offset"
                 android:contentDescription="@string/delete_subject_content_description" />
 

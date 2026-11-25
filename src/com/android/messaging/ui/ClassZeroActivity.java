@@ -18,7 +18,6 @@
 package com.android.messaging.ui;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ContentValues;
 import android.content.DialogInterface.OnClickListener;
 import android.content.Intent;
@@ -33,6 +32,7 @@ import android.util.Log;
 import android.view.Window;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 
 import com.android.messaging.R;
 import com.android.messaging.datamodel.action.ReceiveSmsMessageAction;
@@ -141,7 +141,7 @@ public class ClassZeroActivity extends Activity {
         mMessageValues = messageValues;
         final String message = messageValues.getAsString(Sms.BODY);;
 
-        mDialog = new AlertDialog.Builder(this).setMessage(message)
+        mDialog = new AlertDialog.Builder(this, R.style.AlertDialogTheme).setMessage(message)
             .setPositiveButton(R.string.save, mSaveListener)
             .setNegativeButton(android.R.string.cancel, mCancelListener)
             .setTitle(R.string.class_0_message_activity)

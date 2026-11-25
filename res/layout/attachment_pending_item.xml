@@ -17,6 +17,7 @@
 -->
 <LinearLayout
         xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical">
@@ -26,8 +27,9 @@
         android:layout_width="@dimen/pending_attachment_size"
         android:layout_height="@dimen/pending_attachment_size"
         android:scaleType="center"
-        android:background="@android:color/white"
+        android:background="@color/surface_container_high"
         android:src="@drawable/ic_attachment_dark"
+        app:tint="@color/text_secondary"
         android:importantForAccessibility="no"
         android:contentDescription="@null"/>
 

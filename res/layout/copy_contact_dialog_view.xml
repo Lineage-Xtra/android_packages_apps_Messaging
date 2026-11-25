@@ -20,5 +20,6 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     style="@style/CopyContactDialogTextStyle"
+    android:textColor="@color/text_primary"
     android:ellipsize="end"
     android:paddingTop="@dimen/copy_contact_dialog_top_padding"/>

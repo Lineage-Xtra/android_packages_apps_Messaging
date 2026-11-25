@@ -39,6 +39,7 @@
         android:singleLine="true"
         android:maxLines="1"
         android:ellipsize="end"
+        android:textColor="@color/text_primary"
         style="@style/AddContactConfirmationTextStyle"
         android:layout_gravity="center_vertical" />
 

@@ -17,8 +17,6 @@
 package com.android.messaging.ui.conversationlist;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.app.AlertDialog.Builder;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -26,6 +24,7 @@ import android.database.Cursor;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 import androidx.loader.app.LoaderManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -90,9 +89,10 @@ public class ShareIntentFragment extends DialogFragment implements ConversationL
         mRecyclerView.setLayoutManager(manager);
         mRecyclerView.setHasFixedSize(true);
         mRecyclerView.setAdapter(mAdapter);
-        final Builder dialogBuilder = new AlertDialog.Builder(activity)
-                .setView(view)
-                .setTitle(R.string.share_intent_activity_label);
+        final AlertDialog.Builder dialogBuilder =
+                new AlertDialog.Builder(activity, R.style.AlertDialogTheme)
+                        .setView(view)
+                        .setTitle(R.string.share_intent_activity_label);
 
         final Bundle arguments = getArguments();
         if (arguments == null || !arguments.getBoolean(HIDE_NEW_CONVERSATION_BUTTON_KEY)) {

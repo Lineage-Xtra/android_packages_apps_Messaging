@@ -20,6 +20,7 @@ package com.android.messaging.ui.mediapicker;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -31,6 +32,8 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.ActionBar;
+import androidx.core.content.res.ResourcesCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.fragment.app.FragmentManager;
 
 import com.android.messaging.R;
@@ -180,7 +183,22 @@ abstract class MediaChooser extends BasePagerViewHolder
             actionBar.setDisplayHomeAsUpEnabled(true);
             actionBar.show();
             // Use X instead of <- in the action bar
-            actionBar.setHomeAsUpIndicator(R.drawable.ic_cancel_small_light);
+            final Context context = getContext();
+            if (context != null) {
+                final Drawable closeIcon = ResourcesCompat.getDrawable(
+                        context.getResources(), R.drawable.ic_cancel_small_light,
+                        context.getTheme());
+                if (closeIcon != null) {
+                    final Drawable tintedClose = DrawableCompat.wrap(closeIcon.mutate());
+                    DrawableCompat.setTint(tintedClose, context.getResources().getColor(
+                            R.color.text_primary, context.getTheme()));
+                    actionBar.setHomeAsUpIndicator(tintedClose);
+                } else {
+                    actionBar.setHomeAsUpIndicator(R.drawable.ic_cancel_small_light);
+                }
+            } else {
+                actionBar.setHomeAsUpIndicator(R.drawable.ic_cancel_small_light);
+            }
             actionBar.setTitle(actionBarTitleResId);
         }
     }
