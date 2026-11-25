@@ -18,6 +18,7 @@
 package com.android.messaging.ui;
 
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.ActionMode;
 import android.view.Menu;
@@ -28,6 +29,8 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.res.ResourcesCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
@@ -335,7 +338,16 @@ public class BugleActionBarActivity extends AppCompatActivity implements ImeUtil
             actionBar.setBackgroundDrawable(new ColorDrawable(
                     getResources().getColor(R.color.contextual_action_bar_background_color,
                             getTheme())));
-            actionBar.setHomeAsUpIndicator(R.drawable.ic_cancel_small_light);
+            final Drawable closeIcon = ResourcesCompat.getDrawable(
+                    getResources(), R.drawable.ic_cancel_small_light, getTheme());
+            if (closeIcon != null) {
+                final Drawable wrapped = DrawableCompat.wrap(closeIcon.mutate());
+                DrawableCompat.setTint(wrapped,
+                        getResources().getColor(R.color.text_primary, getTheme()));
+                actionBar.setHomeAsUpIndicator(wrapped);
+            } else {
+                actionBar.setHomeAsUpIndicator(R.drawable.ic_cancel_small_light);
+            }
             actionBar.show();
         }
     }

@@ -70,7 +70,7 @@ import java.util.List;
  */
 public class ConversationListItemView extends FrameLayout implements OnClickListener,
         OnLongClickListener, OnLayoutChangeListener {
-    static final int UNREAD_SNIPPET_LINE_COUNT = 3;
+    static final int UNREAD_SNIPPET_LINE_COUNT = 2;
     static final int NO_UNREAD_SNIPPET_LINE_COUNT = 1;
     private int mListItemReadColor;
     private int mListItemUnreadColor;
@@ -121,7 +121,6 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
     private ViewGroup mSwipeableContainer;
     private ViewGroup mCrossSwipeBackground;
     private ViewGroup mSwipeableContent;
-    private ViewGroup mCardContainer;
     private TextView mConversationNameView;
     private ImageView mWorkProfileIconView;
     private ImageView mPinIndicatorView;
@@ -150,7 +149,6 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
         mSwipeableContainer = findViewById(R.id.swipeableContainer);
         mCrossSwipeBackground = findViewById(R.id.crossSwipeBackground);
         mSwipeableContent = findViewById(R.id.swipeableContent);
-        mCardContainer = findViewById(R.id.conversation_card_container);
         mConversationNameView = findViewById(R.id.conversation_name);
         mSnippetTextView = findViewById(R.id.conversation_snippet);
         mSubjectTextView = findViewById(R.id.conversation_subject);
@@ -197,11 +195,10 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
     }
 
     private void setConversationName() {
+        mConversationNameView.setTextColor(mListItemUnreadColor);
         if (mData.getIsRead() || mData.getShowDraft()) {
-            mConversationNameView.setTextColor(mListItemReadColor);
             mConversationNameView.setTypeface(mListItemReadTypeface);
         } else {
-            mConversationNameView.setTextColor(mListItemUnreadColor);
             mConversationNameView.setTypeface(mListItemUnreadTypeface);
         }
 
@@ -439,8 +436,10 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
             mTimestampTextView.setText(resources.getString(
                     R.string.conversation_list_item_view_draft_message));
          } else {
-            mTimestampTextView.setTextColor(mListItemReadColor);
-            mTimestampTextView.setTypeface(mListItemReadTypeface, typefaceStyle);
+            final boolean isUnread = !mData.getIsRead() && !mData.getShowDraft();
+            mTimestampTextView.setTextColor(isUnread ? mListItemUnreadColor : mListItemReadColor);
+            mTimestampTextView.setTypeface(
+                    isUnread ? mListItemUnreadTypeface : mListItemReadTypeface, typefaceStyle);
             final String formattedTimestamp = mData.getFormattedTimestamp();
             if (mData.getIsSendRequested()) {
                 mTimestampTextView.setText(R.string.message_status_sending);
@@ -451,22 +450,17 @@ public class ConversationListItemView extends FrameLayout implements OnClickList
 
         final boolean isSelected = mHostInterface.isConversationSelected(mData.getConversationId());
         setSelected(isSelected);
-        if (mCardContainer != null) {
-            mCardContainer.setSelected(isSelected);
+        if (mSwipeableContent != null) {
+            mSwipeableContent.setSelected(isSelected);
         }
         Uri iconUri = null;
-        int contactIconVisibility = GONE;
-        int checkmarkVisiblity = GONE;
+        final int contactIconVisibility = VISIBLE;
+        final int checkmarkVisiblity = GONE;
         int failStatusVisiblity = GONE;
-        if (isSelected) {
-            checkmarkVisiblity = VISIBLE;
-        } else {
-            contactIconVisibility = VISIBLE;
-            // Only show the fail icon if it is not a group conversation.
-            // And also require that we be the default sms app.
-            if (mData.getIsFailedStatus() && !mData.getIsGroup() && isDefaultSmsApp) {
-                failStatusVisiblity = VISIBLE;
-            }
+        // Only show the fail icon if it is not a group conversation.
+        // And also require that we be the default sms app.
+        if (!isSelected && mData.getIsFailedStatus() && !mData.getIsGroup() && isDefaultSmsApp) {
+            failStatusVisiblity = VISIBLE;
         }
         if (mData.getIcon() != null) {
             iconUri = Uri.parse(mData.getIcon());
