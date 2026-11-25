@@ -17,6 +17,7 @@
 package com.android.messaging.ui;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
@@ -29,8 +30,11 @@ import android.os.SystemClock;
 import android.support.v7.mms.pdu.ContentType;
 import android.text.TextUtils;
 import android.util.AttributeSet;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
@@ -63,6 +67,9 @@ public class AudioAttachmentView extends LinearLayout {
     private static final int PAUSE_BUTTON = 1;
 
     private AudioAttachmentPlayPauseButton mPlayPauseButton;
+    private View mMetadataContainer;
+    private ImageView mPlayButtonIcon;
+    private ImageView mPauseButtonIcon;
     private PausableChronometer mChronometer;
     private AudioPlaybackProgressBar mProgressBar;
     private MediaPlayer mMediaPlayer;
@@ -105,6 +112,9 @@ public class AudioAttachmentView extends LinearLayout {
         super.onFinishInflate();
 
         mPlayPauseButton = findViewById(R.id.play_pause_button);
+        mMetadataContainer = findViewById(R.id.audio_metadata_container);
+        mPlayButtonIcon = mPlayPauseButton.findViewById(R.id.play_button);
+        mPauseButtonIcon = mPlayPauseButton.findViewById(R.id.pause_button);
         mChronometer = findViewById(R.id.timer);
         mProgressBar = findViewById(R.id.progress);
         mPlayPauseButton.setOnClickListener(v -> {
@@ -324,12 +334,24 @@ public class AudioAttachmentView extends LinearLayout {
         }
 
         if (mUseIncomingStyle) {
-            mChronometer.setTextColor(getResources().getColor(R.color.message_text_color_incoming));
+            mChronometer.setTextColor(getResources().getColor(
+                    R.color.message_text_color_incoming, getContext().getTheme()));
         } else {
-            mChronometer.setTextColor(getResources().getColor(R.color.message_text_color_outgoing));
+            mChronometer.setTextColor(getResources().getColor(
+                    R.color.message_text_color_outgoing, getContext().getTheme()));
         }
         mProgressBar.setVisualStyle(mUseIncomingStyle);
         mPlayPauseButton.setVisualStyle(mUseIncomingStyle);
+        if (mMode == LAYOUT_MODE_NORMAL) {
+            updateNormalLayoutDirectionAndTint();
+        } else {
+            if (mPlayButtonIcon != null) {
+                mPlayButtonIcon.setImageTintList(null);
+            }
+            if (mPauseButtonIcon != null) {
+                mPauseButtonIcon.setImageTintList(null);
+            }
+        }
         updatePlayPauseButtonState();
     }
 
@@ -337,21 +359,54 @@ public class AudioAttachmentView extends LinearLayout {
         switch (mMode) {
             case LAYOUT_MODE_NORMAL:
                 setOrientation(HORIZONTAL);
+                setGravity(Gravity.CENTER_VERTICAL);
+                mMetadataContainer.setVisibility(VISIBLE);
                 mProgressBar.setVisibility(VISIBLE);
+                mPlayPauseButton.setBackgroundResource(R.drawable.bg_audio_play_button_m3);
+                mChronometer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+                ((MarginLayoutParams) mChronometer.getLayoutParams()).setMargins(0, 0, 0, 0);
+                updateNormalLayoutDirectionAndTint();
                 break;
 
             case LAYOUT_MODE_COMPACT:
                 setOrientation(VERTICAL);
+                setGravity(Gravity.CENTER_HORIZONTAL);
+                mMetadataContainer.setVisibility(VISIBLE);
                 mProgressBar.setVisibility(GONE);
-                ((MarginLayoutParams) mPlayPauseButton.getLayoutParams()).setMargins(0, 0, 0, 0);
+                mPlayPauseButton.setBackground(null);
+                final LinearLayout.LayoutParams compactButtonLp =
+                        (LinearLayout.LayoutParams) mPlayPauseButton.getLayoutParams();
+                compactButtonLp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                compactButtonLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                compactButtonLp.setMargins(0, 0, 0, 0);
+                mPlayPauseButton.setLayoutParams(compactButtonLp);
+
+                final LinearLayout.LayoutParams compactMetaLp =
+                        (LinearLayout.LayoutParams) mMetadataContainer.getLayoutParams();
+                compactMetaLp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                compactMetaLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                compactMetaLp.weight = 0f;
+                compactMetaLp.setMargins(0, 0, 0, 0);
+                mMetadataContainer.setLayoutParams(compactMetaLp);
+
+                mChronometer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
                 ((MarginLayoutParams) mChronometer.getLayoutParams()).setMargins(0, 0, 0, 0);
                 break;
 
             case LAYOUT_MODE_SUB_COMPACT:
                 setOrientation(VERTICAL);
+                setGravity(Gravity.CENTER);
+                mMetadataContainer.setVisibility(GONE);
                 mProgressBar.setVisibility(GONE);
                 mChronometer.setVisibility(GONE);
-                ((MarginLayoutParams) mPlayPauseButton.getLayoutParams()).setMargins(0, 0, 0, 0);
+                mPlayPauseButton.setBackground(null);
+                final LinearLayout.LayoutParams subCompactButtonLp =
+                        (LinearLayout.LayoutParams) mPlayPauseButton.getLayoutParams();
+                subCompactButtonLp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                subCompactButtonLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                subCompactButtonLp.setMargins(0, 0, 0, 0);
+                mPlayPauseButton.setLayoutParams(subCompactButtonLp);
+
                 final ImageView playButton = findViewById(R.id.play_button);
                 final Resources res = getResources();
                 final Resources.Theme theme = getContext().getTheme();
@@ -366,5 +421,53 @@ public class AudioAttachmentView extends LinearLayout {
                 Assert.fail("Unsupported mode for AudioAttachmentView!");
                 break;
         }
+    }
+
+    private void updateNormalLayoutDirectionAndTint() {
+        final View firstExpected = mUseIncomingStyle ? mMetadataContainer : mPlayPauseButton;
+        final View secondExpected = mUseIncomingStyle ? mPlayPauseButton : mMetadataContainer;
+        if (getChildCount() >= 2 && getChildAt(0) != firstExpected) {
+            removeView(mPlayPauseButton);
+            removeView(mMetadataContainer);
+            addView(firstExpected);
+            addView(secondExpected);
+        }
+
+        final int gapPx = dpToPx(14);
+        final int buttonSizePx = dpToPx(42);
+        final LinearLayout.LayoutParams buttonLp =
+                (LinearLayout.LayoutParams) mPlayPauseButton.getLayoutParams();
+        buttonLp.width = buttonSizePx;
+        buttonLp.height = buttonSizePx;
+        buttonLp.gravity = Gravity.CENTER_VERTICAL;
+        buttonLp.setMarginStart(0);
+        buttonLp.setMarginEnd(mUseIncomingStyle ? 0 : gapPx);
+        mPlayPauseButton.setLayoutParams(buttonLp);
+
+        final LinearLayout.LayoutParams metaLp =
+                (LinearLayout.LayoutParams) mMetadataContainer.getLayoutParams();
+        metaLp.width = 0;
+        metaLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        metaLp.weight = 1f;
+        metaLp.gravity = Gravity.CENTER_VERTICAL;
+        metaLp.setMarginStart(0);
+        metaLp.setMarginEnd(mUseIncomingStyle ? gapPx : 0);
+        mMetadataContainer.setLayoutParams(metaLp);
+
+        final int iconColor = getResources().getColor(
+                R.color.text_primary, getContext().getTheme());
+        final ColorStateList tintList = ColorStateList.valueOf(iconColor);
+        if (mPlayButtonIcon != null) {
+            mPlayButtonIcon.setImageResource(R.drawable.ic_play_arrow_m3);
+            mPlayButtonIcon.setImageTintList(tintList);
+        }
+        if (mPauseButtonIcon != null) {
+            mPauseButtonIcon.setImageResource(R.drawable.ic_pause_m3);
+            mPauseButtonIcon.setImageTintList(tintList);
+        }
+    }
+
+    private int dpToPx(final int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 }

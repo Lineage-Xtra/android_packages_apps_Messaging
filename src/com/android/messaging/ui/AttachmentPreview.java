@@ -62,12 +62,34 @@ public class AttachmentPreview extends FrameLayout implements OnAttachmentClickL
     private final Handler mHandler;
     private Runnable mHideRunnable;
     private boolean mPendingHideCanceled;
+    private boolean mSuppressPreview;
 
     private PopupTransitionAnimation mPopupTransitionAnimation;
 
     public AttachmentPreview(final Context context, final AttributeSet attrs) {
         super(context, attrs);
         mHandler = new Handler(Looper.getMainLooper());
+    }
+
+    public void setSuppressPreview(final boolean suppress) {
+        mSuppressPreview = suppress;
+        if (suppress) {
+            hideImmediately();
+        }
+    }
+
+    public void hideImmediately() {
+        cancelCloseGapAnimation();
+        cancelPendingHide();
+        if (mHideRunnable != null) {
+            mHandler.removeCallbacks(mHideRunnable);
+            mHideRunnable = null;
+        }
+        stopPopupAnimation();
+        if (mAttachmentStrip != null) {
+            mAttachmentStrip.removeAllViews();
+        }
+        setVisibility(GONE);
     }
 
     @Override
@@ -114,6 +136,10 @@ public class AttachmentPreview extends FrameLayout implements OnAttachmentClickL
     }
 
     public void onAttachmentsChanged(final DraftMessageData draftMessageData) {
+        if (mSuppressPreview) {
+            hideImmediately();
+            return;
+        }
         final List<MessagePartData> attachments = draftMessageData.getReadOnlyAttachments();
         final List<PendingAttachmentData> pendingAttachments =
                 draftMessageData.getReadOnlyPendingAttachments();

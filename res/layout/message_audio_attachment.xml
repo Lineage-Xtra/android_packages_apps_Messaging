@@ -17,6 +17,10 @@
 <com.android.messaging.ui.AudioAttachmentView
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
-    android:layout_height="70dp"
-    android:importantForAccessibility="no"
-    style="@style/AudioAttachmentViewStyle" />
+    android:layout_height="68dp"
+    android:minWidth="210dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
+    android:importantForAccessibility="no" />

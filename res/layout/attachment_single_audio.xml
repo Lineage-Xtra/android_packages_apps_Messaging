@@ -24,6 +24,9 @@
     <com.android.messaging.ui.AudioAttachmentView
         android:id="@+id/audio_attachment_view"
         android:layout_width="match_parent"
-        android:layout_height="70dp" />
+        android:layout_height="68dp"
+        android:minWidth="220dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp" />
 
 </FrameLayout>

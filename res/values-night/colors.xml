@@ -14,4 +14,8 @@
     <color name="ripple_material_light">#2EFFFFFF</color>
     <color name="fastscroll_track_color">#1effffff</color>
     <color name="fastscroll_thumb_color">#42ffffff</color>
+
+    <color name="audio_record_pill_bg">#4B2630</color>
+    <color name="audio_record_pill_stroke">#7B4251</color>
+    <color name="audio_record_pill_text">#FFD9E2</color>
 </resources>

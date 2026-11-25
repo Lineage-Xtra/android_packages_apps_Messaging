@@ -17,6 +17,7 @@
 
 package com.android.messaging.ui.conversation;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
@@ -399,6 +400,19 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
             selectMessage(null);
         }
     };
+
+    private Runnable mPendingRecordAudioRunnable;
+
+    private final ActivityResultLauncher<String> mRecordAudioPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                final Runnable pending = mPendingRecordAudioRunnable;
+                mPendingRecordAudioRunnable = null;
+                if (granted && pending != null) {
+                    pending.run();
+                } else if (!granted) {
+                    UiUtils.showToastAtBottom(R.string.audio_recording_error);
+                }
+            });
 
     private final ActivityResultLauncher<Intent> mLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -995,8 +1009,11 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
     @Override
     public void onPause() {
         super.onPause();
-        if (mComposeMessageView != null && !mSuppressWriteDraft) {
-            mComposeMessageView.writeDraftMessage();
+        if (mComposeMessageView != null) {
+            mComposeMessageView.cancelInlineAudioRecording();
+            if (!mSuppressWriteDraft) {
+                mComposeMessageView.writeDraftMessage();
+            }
         }
         mSuppressWriteDraft = false;
         mBinding.getData().unsetFocus();
@@ -1654,5 +1671,11 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
     @Override
     public int getAttachmentsClearedFlags() {
         return DraftMessageData.ATTACHMENTS_CHANGED;
+    }
+
+    @Override
+    public void requestRecordAudioPermission(final Runnable onGranted) {
+        mPendingRecordAudioRunnable = onGranted;
+        mRecordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO);
     }
 }

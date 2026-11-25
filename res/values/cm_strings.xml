@@ -39,4 +39,5 @@
     <string name="keyboard_button_content_description">Switch to keyboard</string>
     <string name="emoji_backspace_content_description">Backspace</string>
     <string name="remove_attachment_content_description">Remove attachment</string>
+    <string name="audio_record_cancel_content_description">Discard recording</string>
 </resources>

@@ -19,6 +19,7 @@ package com.android.messaging.ui.conversation;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -55,6 +56,7 @@ import com.android.messaging.datamodel.data.ConversationData.SimpleConversationD
 import com.android.messaging.datamodel.data.DraftMessageData;
 import com.android.messaging.datamodel.data.DraftMessageData.CheckDraftForSendTask;
 import com.android.messaging.datamodel.data.DraftMessageData.DraftMessageDataListener;
+import com.android.messaging.datamodel.data.MediaPickerMessagePartData;
 import com.android.messaging.datamodel.data.MessageData;
 import com.android.messaging.datamodel.data.MessagePartData;
 import com.android.messaging.datamodel.data.ParticipantData;
@@ -65,19 +67,23 @@ import com.android.messaging.ui.AttachmentPreview;
 import com.android.messaging.ui.BugleActionBarActivity;
 import com.android.messaging.ui.PlainTextEditText;
 import com.android.messaging.ui.conversation.ConversationInputManager.ConversationInputSink;
+import com.android.messaging.ui.mediapicker.LevelTrackingMediaRecorder;
 import com.android.messaging.ui.mediapicker.MediaPicker;
+import com.android.messaging.ui.mediapicker.PausableChronometer;
 import com.android.messaging.util.AccessibilityUtil;
 import com.android.messaging.util.Assert;
 import com.android.messaging.util.AvatarUriUtil;
 import com.android.messaging.util.BuglePrefs;
 import com.android.messaging.util.LogUtil;
 import com.android.messaging.util.MediaUtil;
+import com.android.messaging.util.OsUtil;
 import com.android.messaging.util.PhoneUtils;
 import com.android.messaging.util.UiUtils;
 import com.android.messaging.util.UriUtil;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -108,9 +114,11 @@ public class ComposeMessageView extends LinearLayout
         Uri getSelfSendButtonIconUri();
         int overrideCounterColor();
         int getAttachmentsClearedFlags();
+        void requestRecordAudioPermission(Runnable onGranted);
     }
 
     public static final int CODEPOINTS_REMAINING_BEFORE_COUNTER_SHOWN = 10;
+    private static final long AUDIO_RECORD_MINIMUM_DURATION_MILLIS = 300;
 
     // There is no draft and there is no need for the SIM selector
     private static final int SEND_WIDGET_MODE_SELF_AVATAR = 1;
@@ -126,6 +134,15 @@ public class ComposeMessageView extends LinearLayout
     private SimIconView mSelfSendIcon;
     private ImageButton mSendButton;
     private ImageButton mRecordAudioButton;
+    private View mComposeMainRow;
+    private View mComposeAudioRecordingRow;
+    private ImageButton mAudioRecordCancelButton;
+    private ImageButton mAudioRecordSendButton;
+    private PausableChronometer mAudioRecordTimer;
+    private LevelTrackingMediaRecorder mAudioRecorder;
+    private boolean mIsRecordingAudio;
+    private boolean mIsStoppingAudioRecording;
+    private long mAudioRecordStartTimeMillis;
     private View mSubjectView;
     private ImageButton mDeleteSubjectButton;
     private AttachmentPreview mAttachmentPreview;
@@ -191,9 +208,19 @@ public class ComposeMessageView extends LinearLayout
      * Host calls this to unbind view
      */
     public void unbind() {
+        cancelInlineAudioRecording();
+        if (mAttachmentPreview != null) {
+            mAttachmentPreview.setSuppressPreview(false);
+        }
         mBinding.unbind();
         mHost = null;
         mInputManager.onDetach();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        cancelInlineAudioRecording();
+        super.onDetachedFromWindow();
     }
 
     @Override
@@ -296,13 +323,21 @@ public class ComposeMessageView extends LinearLayout
             mInputManager.showHideMediaPicker(true /* show */, true /* animate */);
         });
 
+        mComposeMainRow = findViewById(R.id.compose_main_row);
+        mComposeAudioRecordingRow = findViewById(R.id.compose_audio_recording_row);
+        mAudioRecordCancelButton = findViewById(R.id.audio_record_cancel_button);
+        mAudioRecordSendButton = findViewById(R.id.audio_record_send_button);
+        mAudioRecordTimer = findViewById(R.id.audio_record_timer);
+        if (mAudioRecordCancelButton != null) {
+            mAudioRecordCancelButton.setOnClickListener(v -> cancelInlineAudioRecording());
+        }
+        if (mAudioRecordSendButton != null) {
+            mAudioRecordSendButton.setOnClickListener(v -> sendInlineAudioRecording());
+        }
+
         mRecordAudioButton = findViewById(R.id.record_audio_button);
         if (mRecordAudioButton != null) {
-            mRecordAudioButton.setOnClickListener(clickView -> {
-                hideEmojiPicker();
-                mInputManager.showHideMediaPicker(
-                        true /* show */, true /* animate */, MediaPicker.MEDIA_TYPE_AUDIO);
-            });
+            mRecordAudioButton.setOnClickListener(clickView -> onRecordAudioButtonClicked());
         }
 
         mEmojiPickerView = findViewById(R.id.emoji_picker_view);
@@ -387,6 +422,7 @@ public class ComposeMessageView extends LinearLayout
         if (mBinding.getData().isCheckingDraft()) {
             // Don't send message if we are currently checking draft for sending.
             LogUtil.w(LogUtil.BUGLE_TAG, "Message can't be sent: still checking draft");
+            restoreAttachmentPreview(mBinding.getData());
             return;
         }
         // Check the host for pre-conditions about any action.
@@ -401,11 +437,17 @@ public class ComposeMessageView extends LinearLayout
             mBinding.getData().checkDraftForAction(checkMessageSize,
                     mHost.getConversationSelfSubId(), (data, result) -> {
                         mBinding.ensureBound(data);
+                        if (result != CheckDraftForSendTask.RESULT_PASSED) {
+                            restoreAttachmentPreview(data);
+                        }
                         switch (result) {
                             case CheckDraftForSendTask.RESULT_PASSED:
                                 // Continue sending after check succeeded.
                                 final MessageData message = mBinding.getData()
                                         .prepareMessageForSending(mBinding);
+                                if (mAttachmentPreview != null) {
+                                    mAttachmentPreview.setSuppressPreview(false);
+                                }
                                 if (message != null && message.hasContent()) {
                                     playSentSound();
                                     mHost.sendMessage(message);
@@ -451,6 +493,7 @@ public class ComposeMessageView extends LinearLayout
                         }
                     }, mBinding);
         } else {
+            restoreAttachmentPreview(mBinding.getData());
             mHost.warnOfMissingActionConditions(true /*sending*/, () ->
                     sendMessageInternal(checkMessageSize));
         }
@@ -983,10 +1026,161 @@ public class ComposeMessageView extends LinearLayout
     }
 
     public boolean onBackPressed() {
+        if (mIsRecordingAudio) {
+            cancelInlineAudioRecording();
+            return true;
+        }
         if (hideEmojiPicker()) {
             return true;
         }
         return mInputManager.onBackPressed();
+    }
+
+    private void onRecordAudioButtonClicked() {
+        hideEmojiPicker();
+        if (OsUtil.hasRecordAudioPermission()) {
+            startInlineAudioRecording();
+        } else if (mHost != null) {
+            mHost.requestRecordAudioPermission(this::startInlineAudioRecording);
+        }
+    }
+
+    private void startInlineAudioRecording() {
+        if (mIsRecordingAudio) {
+            return;
+        }
+        if (mComposeAudioRecordingRow == null || mComposeMainRow == null
+                || mAudioRecordTimer == null) {
+            mInputManager.showHideMediaPicker(
+                    true /* show */, true /* animate */, MediaPicker.MEDIA_TYPE_AUDIO);
+            return;
+        }
+        if (mHost != null && !mHost.isReadyForAction()) {
+            mHost.warnOfMissingActionConditions(false /* sending */, null);
+            return;
+        }
+        hideEmojiPicker();
+        mInputManager.hideAllInputs(false /* animate */);
+        if (mAudioRecorder == null) {
+            mAudioRecorder = new LevelTrackingMediaRecorder();
+        }
+        mIsRecordingAudio = true;
+        mIsStoppingAudioRecording = false;
+        mAudioRecordStartTimeMillis = System.currentTimeMillis();
+        mComposeMainRow.setVisibility(View.GONE);
+        mComposeAudioRecordingRow.setVisibility(View.VISIBLE);
+        mAudioRecordTimer.restart();
+
+        MediaUtil.get().playSound(getContext(), R.raw.audio_initiate, () -> {
+            if (!mIsRecordingAudio || mHost == null) {
+                return;
+            }
+            final int maxSize = MmsConfig.get(mHost.getConversationSelfSubId())
+                    .getMaxMessageSize();
+            final boolean started = mAudioRecorder.startRecording(
+                    (mr, what, extra) -> handleAudioRecordingError(what, extra),
+                    (mr, what, extra) -> {
+                        if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED) {
+                            LogUtil.i(LogUtil.BUGLE_TAG,
+                                    "Max size reached while recording inline audio");
+                            sendInlineAudioRecording();
+                        } else {
+                            handleAudioRecordingError(what, extra);
+                        }
+                    },
+                    maxSize);
+            if (!started) {
+                UiUtils.showToastAtBottom(R.string.audio_recording_error);
+                cancelInlineAudioRecording();
+            } else {
+                mAudioRecordStartTimeMillis = System.currentTimeMillis();
+            }
+        });
+    }
+
+    public void cancelInlineAudioRecording() {
+        if (!mIsRecordingAudio && (mAudioRecorder == null || !mAudioRecorder.isRecording())) {
+            return;
+        }
+        mIsRecordingAudio = false;
+        mIsStoppingAudioRecording = false;
+        final Uri outputUri = stopInlineRecorder();
+        deleteAudioUriAsync(outputUri);
+        restoreComposeRowFromAudioRecording();
+    }
+
+    private void sendInlineAudioRecording() {
+        if (!mIsRecordingAudio || mIsStoppingAudioRecording) {
+            return;
+        }
+        mIsStoppingAudioRecording = true;
+        final long elapsedMillis = System.currentTimeMillis() - mAudioRecordStartTimeMillis;
+        final Uri outputUri = stopInlineRecorder();
+        mIsRecordingAudio = false;
+        mIsStoppingAudioRecording = false;
+        restoreComposeRowFromAudioRecording();
+
+        if (outputUri == null || elapsedMillis < AUDIO_RECORD_MINIMUM_DURATION_MILLIS) {
+            deleteAudioUriAsync(outputUri);
+            return;
+        }
+        if (mHost == null || !mBinding.isBound()) {
+            deleteAudioUriAsync(outputUri);
+            return;
+        }
+        MediaUtil.get().playSound(getContext(), R.raw.audio_end, null);
+        if (mAttachmentPreview != null) {
+            mAttachmentPreview.setSuppressPreview(true);
+        }
+        final MediaPickerMessagePartData audioItem = new MediaPickerMessagePartData(
+                new Rect(), ContentType.AUDIO_3GPP, outputUri, 0, 0);
+        mBinding.getData().addAttachments(Collections.singletonList(audioItem));
+        sendMessageInternal(true /* checkMessageSize */);
+    }
+
+    private void restoreAttachmentPreview(final DraftMessageData data) {
+        if (mAttachmentPreview != null) {
+            mAttachmentPreview.setSuppressPreview(false);
+            if (data != null && mBinding.isBound()) {
+                mAttachmentPreview.onAttachmentsChanged(data);
+            }
+        }
+    }
+
+    private Uri stopInlineRecorder() {
+        if (mAudioRecorder != null && mAudioRecorder.isRecording()) {
+            return mAudioRecorder.stopRecording();
+        }
+        return null;
+    }
+
+    private void restoreComposeRowFromAudioRecording() {
+        if (mAudioRecordTimer != null) {
+            mAudioRecordTimer.stop();
+            mAudioRecordTimer.reset();
+        }
+        if (mComposeAudioRecordingRow != null) {
+            mComposeAudioRecordingRow.setVisibility(View.GONE);
+        }
+        if (mComposeMainRow != null) {
+            mComposeMainRow.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void handleAudioRecordingError(final int what, final int extra) {
+        LogUtil.e(LogUtil.BUGLE_TAG, "Error occurred during inline audio recording what="
+                + what + ", extra=" + extra);
+        UiUtils.showToastAtBottom(R.string.audio_recording_error);
+        cancelInlineAudioRecording();
+    }
+
+    private void deleteAudioUriAsync(final Uri outputUri) {
+        if (outputUri == null) {
+            return;
+        }
+        Executors.newSingleThreadExecutor().execute(() ->
+                Factory.get().getApplicationContext().getContentResolver()
+                        .delete(outputUri, null, null));
     }
 
     private void toggleEmojiPicker() {
