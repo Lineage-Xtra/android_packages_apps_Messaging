@@ -67,6 +67,8 @@
     </style>
 
     <style name="BugleTheme.ConversationActivityBase" parent="BugleTheme">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
         <item name="android:windowBackground">@color/window_background</item>
         <item name="windowActionBarOverlay">false</item>
         <item name="colorAccent">@color/lineage_accent</item>

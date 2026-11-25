@@ -44,6 +44,7 @@ import com.android.messaging.ui.conversationlist.ConversationListActivity;
 import com.android.messaging.util.Assert;
 import com.android.messaging.util.LogUtil;
 import com.android.messaging.util.UiUtils;
+import com.google.android.material.appbar.MaterialToolbar;
 
 public class ConversationActivity extends BugleActionBarActivity
         implements ContactPickerFragmentHost, ConversationFragmentHost,
@@ -68,6 +69,11 @@ public class ConversationActivity extends BugleActionBarActivity
         ConversationDrawables.get().updateDrawables();
 
         setContentView(R.layout.conversation_activity);
+
+        final MaterialToolbar toolbar = findViewById(R.id.conversation_toolbar);
+        if (toolbar != null) {
+            setSupportActionBar(toolbar);
+        }
 
         final Intent intent = getIntent();
 

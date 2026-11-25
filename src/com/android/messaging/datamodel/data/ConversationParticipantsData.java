@@ -57,7 +57,7 @@ public class ConversationParticipantsData implements Iterable<ParticipantData> {
         }
     }
 
-    ArrayList<ParticipantData> getParticipantListExcludingSelf() {
+    public ArrayList<ParticipantData> getParticipantListExcludingSelf() {
         final ArrayList<ParticipantData> retList =
                 new ArrayList<>(mConversationParticipantsMap.size());
         for (int i = 0; i < mConversationParticipantsMap.size(); i++) {

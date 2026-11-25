@@ -558,6 +558,10 @@ public class ConversationData extends BindableData {
         return mParticipantData.getOtherParticipant();
     }
 
+    public List<ParticipantData> getParticipantsExcludingSelf() {
+        return mParticipantData.getParticipantListExcludingSelf();
+    }
+
     /**
      * Return true once the participants are loaded
      */

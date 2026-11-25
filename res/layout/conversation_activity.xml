@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Copyright (C) 2015 The Android Open Source Project
+    Copyright (C) 2026 The LineageOS Project
 
     Licensed under the Apache License, Version 2.0 (the "License");
     you may not use this file except in compliance with the License.
@@ -14,20 +15,39 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-<com.android.messaging.ui.ImeDetectFrameLayout
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/conversation_and_compose_container"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/window_background">
 
-    <FrameLayout
-        android:id="@+id/conversation_fragment_container"
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/conversation_toolbar"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/action_bar_height"
+        android:background="@color/window_background"
+        android:elevation="0dp"
+        app:contentInsetStartWithNavigation="0dp"
+        app:navigationIconTint="@color/text_primary" />
 
-    <FrameLayout
-        android:id="@+id/contact_picker_fragment_container"
+    <com.android.messaging.ui.ImeDetectFrameLayout
+        android:id="@+id/conversation_and_compose_container"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
-</com.android.messaging.ui.ImeDetectFrameLayout>
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <FrameLayout
+            android:id="@+id/conversation_fragment_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <FrameLayout
+            android:id="@+id/contact_picker_fragment_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </com.android.messaging.ui.ImeDetectFrameLayout>
+
+</LinearLayout>

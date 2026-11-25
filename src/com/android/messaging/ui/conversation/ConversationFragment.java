@@ -92,6 +92,7 @@ import com.android.messaging.ui.BugleActionBarActivity;
 import com.android.messaging.ui.ContactIconView;
 import com.android.messaging.ui.ConversationDrawables;
 import com.android.messaging.ui.SnackBar;
+import com.android.messaging.ui.StackedGroupAvatarView;
 import com.android.messaging.ui.UIIntents;
 import com.android.messaging.ui.animation.PopupTransitionAnimation;
 import com.android.messaging.ui.attachmentchooser.AttachmentChooserActivity;
@@ -1498,7 +1499,6 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
         final int surfaceColor = getResources().getColor(
                 R.color.window_background, getActivity().getTheme());
         actionBar.setBackgroundDrawable(new ColorDrawable(surfaceColor));
-        actionBar.setElevation(0);
         UiUtils.setStatusBarColor(getActivity(), surfaceColor);
     }
 
@@ -1522,23 +1522,49 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
                                 getActivity(), mConversationId);
                     }
                 });
-                actionBar.setCustomView(customView);
+                actionBar.setCustomView(customView, new ActionBar.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
             }
 
-            final ContactIconView conversationBarIcon =
-                    customView.findViewById(R.id.conversation_bar_icon);
-            if (conversationBarIcon != null && mBinding.isBound()) {
-                final String iconString = mBinding.getData().getIcon();
-                if (!TextUtils.isEmpty(iconString)) {
-                    conversationBarIcon.setImageClickHandlerDisabled(true);
-                    conversationBarIcon.setImageResourceUri(Uri.parse(iconString));
-                    conversationBarIcon.setVisibility(View.VISIBLE);
-                } else {
-                    conversationBarIcon.setVisibility(View.GONE);
+            final View singleHeader = customView.findViewById(R.id.conversation_single_header);
+            final View groupHeader = customView.findViewById(R.id.conversation_group_header);
+            final List<ParticipantData> otherParticipants = mBinding.isBound()
+                    ? mBinding.getData().getParticipantsExcludingSelf() : null;
+            final boolean isGroup = otherParticipants != null && otherParticipants.size() > 1;
+
+            final TextView conversationNameView;
+            if (isGroup && groupHeader != null && singleHeader != null) {
+                singleHeader.setVisibility(View.GONE);
+                groupHeader.setVisibility(View.VISIBLE);
+                final StackedGroupAvatarView groupAvatars =
+                        customView.findViewById(R.id.conversation_group_bar_avatars);
+                if (groupAvatars != null) {
+                    groupAvatars.setParticipants(otherParticipants);
                 }
+                conversationNameView = customView.findViewById(R.id.conversation_group_title);
+            } else {
+                if (groupHeader != null) {
+                    groupHeader.setVisibility(View.GONE);
+                }
+                if (singleHeader != null) {
+                    singleHeader.setVisibility(View.VISIBLE);
+                }
+                final ContactIconView conversationBarIcon =
+                        customView.findViewById(R.id.conversation_bar_icon);
+                if (conversationBarIcon != null && mBinding.isBound()) {
+                    final String iconString = mBinding.getData().getIcon();
+                    if (!TextUtils.isEmpty(iconString)) {
+                        conversationBarIcon.setImageClickHandlerDisabled(true);
+                        conversationBarIcon.setImageResourceUri(Uri.parse(iconString));
+                        conversationBarIcon.setVisibility(View.VISIBLE);
+                    } else {
+                        conversationBarIcon.setVisibility(View.GONE);
+                    }
+                }
+                conversationNameView = customView.findViewById(R.id.conversation_title);
             }
 
-            final TextView conversationNameView = customView.findViewById(R.id.conversation_title);
             final String conversationName = getConversationName();
             if (!TextUtils.isEmpty(conversationName)) {
                 // RTL : To format conversation title if it happens to be phone numbers.
