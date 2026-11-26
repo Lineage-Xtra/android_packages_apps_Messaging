@@ -142,7 +142,8 @@ public class ContactListItemView extends LinearLayout implements OnClickListener
             mContactNameTextView.setVisibility(VISIBLE);
             final boolean isSelected = mHostInterface.isContactSelected(mData);
             setSelected(isSelected);
-            mContactCheckmarkView.setVisibility(isSelected ? VISIBLE : GONE);
+            mContactCheckmarkView.setVisibility(GONE);
+            updateSelectedTextColors(isSelected);
             mContactDetailsTextView.setVisibility(VISIBLE);
             mContactDetailTypeTextView.setVisibility(VISIBLE);
         } else {
@@ -151,7 +152,8 @@ public class ContactListItemView extends LinearLayout implements OnClickListener
             mContactNameTextView.setVisibility(GONE);
             final boolean isSelected = mHostInterface.isContactSelected(mData);
             setSelected(isSelected);
-            mContactCheckmarkView.setVisibility(isSelected ? VISIBLE : GONE);
+            mContactCheckmarkView.setVisibility(GONE);
+            updateSelectedTextColors(isSelected);
             mContactDetailsTextView.setVisibility(VISIBLE);
             mContactDetailTypeTextView.setVisibility(VISIBLE);
         }
@@ -166,6 +168,20 @@ public class ContactListItemView extends LinearLayout implements OnClickListener
         } else {
             mAlphabetHeaderTextView.setVisibility(GONE);
         }
+    }
+
+    private void updateSelectedTextColors(final boolean isSelected) {
+        final int nameColorRes = isSelected
+                ? R.color.on_primary_container
+                : R.color.contact_list_text_primary;
+        final int detailColorRes = isSelected
+                ? R.color.on_primary_container
+                : R.color.contact_list_text_secondary;
+        mContactNameTextView.setTextColor(
+                getResources().getColor(nameColorRes, getContext().getTheme()));
+        final int detailColor = getResources().getColor(detailColorRes, getContext().getTheme());
+        mContactDetailsTextView.setTextColor(detailColor);
+        mContactDetailTypeTextView.setTextColor(detailColor);
     }
 
     /**

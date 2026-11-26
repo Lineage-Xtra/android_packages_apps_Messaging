@@ -26,7 +26,8 @@
     android:paddingTop="10dp"
     android:paddingBottom="10dp"
     android:paddingEnd="16dp"
-    android:background="@drawable/ripple_conversation_list_item">
+    android:background="@drawable/bg_conversation_list_item"
+    android:foreground="@drawable/ripple_conversation_list_item">
 
     <TextView
         style="@style/ContactListAlphabetHeader"

@@ -150,7 +150,8 @@ public class ConversationActivityUiState implements Parcelable, Cloneable {
     public void onGetOrCreateConversation(final String conversationId) {
         int newState = STATE_CONVERSATION_ONLY;
         if (mConversationContactUiState == STATE_CONTACT_PICKER_ONLY_INITIAL_CONTACT) {
-            newState = STATE_HYBRID_WITH_CONVERSATION_AND_CHIPS_VIEW;
+            mPendingResumeComposeMessage = true;
+            newState = STATE_CONVERSATION_ONLY;
         } else if (mConversationContactUiState == STATE_CONTACT_PICKER_ONLY_ADD_MORE_CONTACTS ||
                 mConversationContactUiState == STATE_CONTACT_PICKER_ONLY_MAX_PARTICIPANTS) {
             newState = STATE_CONVERSATION_ONLY;

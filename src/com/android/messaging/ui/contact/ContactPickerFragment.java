@@ -119,6 +119,7 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
     private View mRootView;
     private View mPendingExplodeView;
     private View mComposeDivider;
+    private View mNextButton;
     private Toolbar mToolbar;
     private int mContactPickingMode = MODE_UNDEFINED;
 
@@ -210,6 +211,8 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
         mToolbar.setOnMenuItemClickListener(this);
 
         mComposeDivider = view.findViewById(R.id.compose_contact_divider);
+        mNextButton = view.findViewById(R.id.next_button);
+        mNextButton.setOnClickListener(v -> maybeGetOrCreateConversation());
         mRootView = view;
         return view;
     }
@@ -291,7 +294,7 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
                 mPendingExplodeView = view;
             }
             mRecipientTextView.appendRecipientEntry(item.getRecipientEntry());
-        } else if (mContactPickingMode != MODE_PICK_INITIAL_CONTACT) {
+        } else {
             mRecipientTextView.removeRecipientEntry(item.getRecipientEntry());
         }
     }
@@ -395,7 +398,7 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
                         startExplodeTransitionForContactLists(true /* show */);
                     }
                     addMoreParticipantsItem.setVisible(false);
-                    confirmParticipantsItem.setVisible(true);
+                    confirmParticipantsItem.setVisible(false);
                     mCustomHeaderViewPager.setVisibility(View.VISIBLE);
                     mComposeDivider.setVisibility(View.INVISIBLE);
                     mRecipientTextView.setEnabled(true);
@@ -404,7 +407,7 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
 
                 case MODE_PICK_MAX_PARTICIPANTS:
                     addMoreParticipantsItem.setVisible(false);
-                    confirmParticipantsItem.setVisible(true);
+                    confirmParticipantsItem.setVisible(false);
                     mCustomHeaderViewPager.setVisibility(View.VISIBLE);
                     mComposeDivider.setVisibility(View.INVISIBLE);
                     // TODO: Verify that this is okay for accessibility
@@ -416,7 +419,20 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
                     break;
             }
             updateTextInputButtonsVisibility();
+            updateNextButtonVisibility();
         }
+    }
+
+    private void updateNextButtonVisibility() {
+        if (mNextButton == null) {
+            return;
+        }
+        final boolean isPicking = mContactPickingMode == MODE_PICK_INITIAL_CONTACT
+                || mContactPickingMode == MODE_PICK_MORE_CONTACTS
+                || mContactPickingMode == MODE_PICK_MAX_PARTICIPANTS;
+        final boolean hasSelection = mSelectedPhoneNumbers != null
+                && !mSelectedPhoneNumbers.isEmpty();
+        mNextButton.setVisibility(isPicking && hasSelection ? View.VISIBLE : View.GONE);
     }
 
     private void updateTextInputButtonsVisibility() {
@@ -455,10 +471,7 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
     @Override
     public void onContactChipsChanged(final int oldCount, final int newCount) {
         Assert.isTrue(oldCount != newCount);
-        if (mContactPickingMode == MODE_PICK_INITIAL_CONTACT) {
-            // Initial picking mode. Start a conversation once a recipient has been picked.
-            maybeGetOrCreateConversation();
-        } else if (mContactPickingMode == MODE_CHIPS_ONLY) {
+        if (mContactPickingMode == MODE_CHIPS_ONLY) {
             // oldCount == 0 means we are restoring from savedInstanceState to add the existing
             // chips, don't switch to "add more participants" mode in this case.
             if (oldCount > 0 && mRecipientTextView.isFocused()) {
@@ -470,8 +483,9 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
         mHost.onParticipantCountChanged(ContactPickerData.getCanAddMoreParticipants(newCount));
 
         // Refresh our local copy of the selected chips set to keep it up-to-date.
-        mSelectedPhoneNumbers =  mRecipientTextView.getSelectedDestinations();
+        mSelectedPhoneNumbers = mRecipientTextView.getSelectedDestinations();
         invalidateContactLists();
+        updateNextButtonVisibility();
     }
 
     /**
