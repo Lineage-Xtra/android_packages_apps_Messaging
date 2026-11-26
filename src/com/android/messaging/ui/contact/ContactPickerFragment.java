@@ -107,6 +107,9 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
         void onInitiateAddMoreParticipants();
         void onParticipantCountChanged(boolean canAddMoreParticipants);
         void invalidateActionBar();
+        default boolean isTwoPane() {
+            return false;
+        }
     }
 
     final Binding<ContactPickerData> mBinding = BindingBase.createBinding(this);
@@ -582,9 +585,11 @@ public class ContactPickerFragment extends Fragment implements ContactPickerData
         // Hide the action bar for contact picker mode. The custom ToolBar containing chips UI
         // etc. will take the spot of the action bar.
         actionBar.hide();
-        UiUtils.setStatusBarColor(getActivity(),
-                getResources().getColor(R.color.window_background,
-                        getActivity().getTheme()));
+        if (mHost == null || !mHost.isTwoPane()) {
+            UiUtils.setStatusBarColor(getActivity(),
+                    getResources().getColor(R.color.window_background,
+                            getActivity().getTheme()));
+        }
     }
 
     private GetOrCreateConversationActionMonitor mMonitor;

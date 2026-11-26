@@ -96,8 +96,21 @@ public abstract class AbstractConversationListActivity extends BugleActionBarAct
         mConversationListFragment.updateUi();
     }
 
+    protected MultiSelectActionModeCallback getListMultiSelectCallback() {
+        return getActionModeCallback() instanceof MultiSelectActionModeCallback
+                ? (MultiSelectActionModeCallback) getActionModeCallback()
+                : null;
+    }
+
     protected boolean isInConversationListSelectMode() {
-        return getActionModeCallback() instanceof MultiSelectActionModeCallback;
+        return getListMultiSelectCallback() != null;
+    }
+
+    protected void onConversationsDeleted(final Collection<SelectedConversation> conversations) {
+    }
+
+    protected void onConversationsArchived(final Iterable<SelectedConversation> conversations,
+            final boolean isToArchive) {
     }
 
     @Override
@@ -136,6 +149,7 @@ public abstract class AbstractConversationListActivity extends BugleActionBarAct
                                         conversation.conversationId,
                                         conversation.timestamp);
                             }
+                            onConversationsDeleted(conversations);
                             exitMultiSelectState();
                         })
                 .setNegativeButton(R.string.delete_conversation_decline_button, null)
@@ -172,6 +186,7 @@ public abstract class AbstractConversationListActivity extends BugleActionBarAct
         UiUtils.showSnackBar(this, findViewById(android.R.id.list), message, undoRunnable,
                 SnackBar.Action.SNACK_BAR_UNDO,
                 mConversationListFragment.getSnackBarInteractions());
+        onConversationsArchived(conversations, isToArchive);
         exitMultiSelectState();
     }
 
@@ -234,9 +249,8 @@ public abstract class AbstractConversationListActivity extends BugleActionBarAct
             startMultiSelectActionMode();
         }
 
-        if (isInConversationListSelectMode()) {
-            final MultiSelectActionModeCallback multiSelectActionMode =
-                    (MultiSelectActionModeCallback) getActionModeCallback();
+        final MultiSelectActionModeCallback multiSelectActionMode = getListMultiSelectCallback();
+        if (multiSelectActionMode != null) {
             multiSelectActionMode.toggleSelect(listData, conversationListItemData);
             mConversationListFragment.updateUi();
         } else {
@@ -259,9 +273,8 @@ public abstract class AbstractConversationListActivity extends BugleActionBarAct
 
     @Override
     public boolean isConversationSelected(final String conversationId) {
-        return isInConversationListSelectMode() &&
-                ((MultiSelectActionModeCallback) getActionModeCallback()).isSelected(
-                        conversationId);
+        final MultiSelectActionModeCallback callback = getListMultiSelectCallback();
+        return callback != null && callback.isSelected(conversationId);
     }
 
     private static class UpdateDestinationBlockedActionSnackBar

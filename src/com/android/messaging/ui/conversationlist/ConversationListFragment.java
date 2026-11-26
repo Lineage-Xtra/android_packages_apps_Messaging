@@ -80,6 +80,7 @@ public class ConversationListFragment extends Fragment implements ConversationLi
     private boolean mArchiveMode;
     private boolean mBlockedAvailable;
     private boolean mForwardMessageMode;
+    private boolean mIsTwoPane;
 
     public interface ConversationListFragmentHost {
         void onConversationClick(final ConversationListData listData,
@@ -255,8 +256,13 @@ public class ConversationListFragment extends Fragment implements ConversationLi
         // show explode animation themselves, so we explicitly tag the root view to be a non-group.
         ViewGroupCompat.setTransitionGroup(rootView, false);
 
-        setHasOptionsMenu(true);
+        setHasOptionsMenu(!mIsTwoPane);
         return rootView;
+    }
+
+    public void setTwoPaneMode(final boolean isTwoPane) {
+        mIsTwoPane = isTwoPane;
+        setHasOptionsMenu(!isTwoPane);
     }
 
     public void setSearchBarVisible(final boolean visible) {

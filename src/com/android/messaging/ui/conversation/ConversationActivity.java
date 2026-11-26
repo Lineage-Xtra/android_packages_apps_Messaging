@@ -27,12 +27,9 @@ import android.view.MenuItem;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentTransaction;
 
 import com.android.messaging.R;
 import com.android.messaging.datamodel.MessagingContentProvider;
-import com.android.messaging.datamodel.data.MessageData;
 import com.android.messaging.ui.BugleActionBarActivity;
 import com.android.messaging.ui.ConversationDrawables;
 import com.android.messaging.ui.UIIntents;
@@ -42,7 +39,6 @@ import com.android.messaging.ui.conversation.ConversationActivityUiState.Convers
 import com.android.messaging.ui.conversation.ConversationFragment.ConversationFragmentHost;
 import com.android.messaging.ui.conversationlist.ConversationListActivity;
 import com.android.messaging.util.Assert;
-import com.android.messaging.util.LogUtil;
 import com.android.messaging.util.UiUtils;
 import com.google.android.material.appbar.MaterialToolbar;
 
@@ -53,6 +49,7 @@ public class ConversationActivity extends BugleActionBarActivity
     private static final String SAVED_INSTANCE_STATE_UI_STATE_KEY = "uistate";
 
     private ConversationActivityUiState mUiState;
+    private ConversationPaneController mPaneController;
 
     // Fragment transactions cannot be performed after onSaveInstanceState() has been called since
     // it will cause state loss. We don't want to call commitAllowingStateLoss() since it's
@@ -69,6 +66,9 @@ public class ConversationActivity extends BugleActionBarActivity
         ConversationDrawables.get().updateDrawables();
 
         setContentView(R.layout.conversation_activity);
+
+        mPaneController = new ConversationPaneController(
+                this, getSupportFragmentManager(), this, this);
 
         final MaterialToolbar toolbar = findViewById(R.id.conversation_toolbar);
         if (toolbar != null) {
@@ -148,10 +148,7 @@ public class ConversationActivity extends BugleActionBarActivity
     @Override
     protected void onRestart() {
         super.onRestart();
-        final ConversationFragment conversationFragment = getConversationFragment();
-        if (conversationFragment != null) {
-            conversationFragment.onRestart();
-        }
+        mPaneController.onRestart();
     }
 
     @Override
@@ -173,12 +170,9 @@ public class ConversationActivity extends BugleActionBarActivity
     @Override
     public void onWindowFocusChanged(final boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        final ConversationFragment conversationFragment = getConversationFragment();
         // When the screen is turned on, the last used activity gets resumed, but it gets
         // window focus only after the lock screen is unlocked.
-        if (hasFocus && conversationFragment != null) {
-            conversationFragment.setConversationFocus();
-        }
+        mPaneController.onWindowFocusChanged(hasFocus);
     }
 
     @Override
@@ -198,13 +192,7 @@ public class ConversationActivity extends BugleActionBarActivity
     @Override
     public void updateActionBar(final ActionBar actionBar) {
         super.updateActionBar(actionBar);
-        final ConversationFragment conversation = getConversationFragment();
-        final ContactPickerFragment contactPicker = getContactPicker();
-        if (contactPicker != null && mUiState.shouldShowContactPickerFragment()) {
-            contactPicker.updateActionBar(actionBar);
-        } else if (conversation != null && mUiState.shouldShowConversationFragment()) {
-            conversation.updateActionBar(actionBar);
-        }
+        mPaneController.updateActionBar(actionBar, mUiState);
     }
 
     @Override
@@ -237,21 +225,14 @@ public class ConversationActivity extends BugleActionBarActivity
         }
 
         // Let the conversation fragment handle the back press.
-        final ConversationFragment conversationFragment = getConversationFragment();
-        if (conversationFragment != null && conversationFragment.onBackPressed()) {
+        if (mPaneController.onBackPressed()) {
             return;
         }
         super.onBackPressed();
     }
 
-    private ContactPickerFragment getContactPicker() {
-        return (ContactPickerFragment) getSupportFragmentManager().findFragmentByTag(
-                ContactPickerFragment.FRAGMENT_TAG);
-    }
-
     public ConversationFragment getConversationFragment() {
-        return (ConversationFragment) getSupportFragmentManager().findFragmentByTag(
-                ConversationFragment.FRAGMENT_TAG);
+        return mPaneController != null ? mPaneController.getConversationFragment() : null;
     }
 
     @Override // From ContactPickerFragmentHost
@@ -303,56 +284,7 @@ public class ConversationActivity extends BugleActionBarActivity
             return;
         }
         Assert.notNull(mUiState);
-        final Intent intent = getIntent();
-        final String conversationId = mUiState.getConversationId();
-
-        final FragmentManager fragmentManager = getSupportFragmentManager();
-        final FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
-
-        final boolean needConversationFragment = mUiState.shouldShowConversationFragment();
-        final boolean needContactPickerFragment = mUiState.shouldShowContactPickerFragment();
-        ConversationFragment conversationFragment = getConversationFragment();
-
-        // Set up the conversation fragment.
-        if (needConversationFragment) {
-            Assert.notNull(conversationId);
-            if (conversationFragment == null) {
-                conversationFragment = new ConversationFragment();
-                fragmentTransaction.add(R.id.conversation_fragment_container,
-                        conversationFragment, ConversationFragment.FRAGMENT_TAG);
-            }
-            final MessageData draftData = intent.getParcelableExtra(
-                    UIIntents.UI_INTENT_EXTRA_DRAFT_DATA, MessageData.class);
-            if (!needContactPickerFragment) {
-                // Once the user has committed the audience,remove the draft data from the
-                // intent to prevent reuse
-                intent.removeExtra(UIIntents.UI_INTENT_EXTRA_DRAFT_DATA);
-            }
-            conversationFragment.setHost(this);
-            conversationFragment.setConversationInfo(this, conversationId, draftData);
-        } else if (conversationFragment != null) {
-            // Don't save draft to DB when removing conversation fragment and switching to
-            // contact picking mode.  The draft is intended for the new group.
-            conversationFragment.suppressWriteDraft();
-            fragmentTransaction.remove(conversationFragment);
-        }
-
-        // Set up the contact picker fragment.
-        ContactPickerFragment contactPickerFragment = getContactPicker();
-        if (needContactPickerFragment) {
-            if (contactPickerFragment == null) {
-                contactPickerFragment = new ContactPickerFragment();
-                fragmentTransaction.add(R.id.contact_picker_fragment_container,
-                        contactPickerFragment, ContactPickerFragment.FRAGMENT_TAG);
-            }
-            contactPickerFragment.setHost(this);
-            contactPickerFragment.setContactPickingMode(mUiState.getDesiredContactPickingMode(),
-                    animate);
-        } else if (contactPickerFragment != null) {
-            fragmentTransaction.remove(contactPickerFragment);
-        }
-
-        fragmentTransaction.commit();
+        mPaneController.syncFragments(mUiState, getIntent(), animate);
         invalidateActionBar();
     }
 
@@ -366,5 +298,10 @@ public class ConversationActivity extends BugleActionBarActivity
     @Override
     public boolean shouldResumeComposeMessage() {
         return mUiState.shouldResumeComposeMessage();
+    }
+
+    @Override
+    public boolean isTwoPane() {
+        return false;
     }
 }

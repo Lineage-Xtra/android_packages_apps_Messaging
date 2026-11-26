@@ -139,6 +139,9 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
         void dismissActionMode();
         ActionMode getActionMode();
         boolean isActiveAndFocused();
+        default boolean isTwoPane() {
+            return false;
+        }
     }
 
     public static final String FRAGMENT_TAG = "conversation";
@@ -1081,6 +1084,10 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
         mAdapter.notifyDataSetChanged();
     }
 
+    public String getConversationId() {
+        return mConversationId;
+    }
+
     public void setConversationInfo(final Context context, final String conversationId,
             final MessageData draftData) {
         // TODO: Eventually I would like the Factory to implement
@@ -1632,7 +1639,9 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
         final int surfaceColor = getResources().getColor(
                 R.color.window_background, getActivity().getTheme());
         actionBar.setBackgroundDrawable(new ColorDrawable(surfaceColor));
-        UiUtils.setStatusBarColor(getActivity(), surfaceColor);
+        if (mHost == null || !mHost.isTwoPane()) {
+            UiUtils.setStatusBarColor(getActivity(), surfaceColor);
+        }
     }
 
     public void updateActionBar(final ActionBar actionBar) {
@@ -1641,7 +1650,7 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
             // We update this regardless of whether or not the action bar is showing so that we
             // don't get a race when it reappears.
             actionBar.setDisplayOptions(ActionBar.DISPLAY_SHOW_CUSTOM);
-            actionBar.setDisplayHomeAsUpEnabled(true);
+            actionBar.setDisplayHomeAsUpEnabled(mHost == null || !mHost.isTwoPane());
             // Reset the back arrow to its default
             actionBar.setHomeAsUpIndicator(0);
             View customView = actionBar.getCustomView();
@@ -1723,8 +1732,8 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
             }
 
             // When conversation is showing and media picker is not showing, then hide the action
-            // bar only when we are in landscape mode, with IME open.
-            if (mHost.isImeOpen() && UiUtils.isLandscapeMode()) {
+            // bar only when we are in single-pane landscape mode, with IME open.
+            if (mHost.isImeOpen() && UiUtils.isLandscapeMode() && !mHost.isTwoPane()) {
                 actionBar.hide();
             } else {
                 actionBar.show();

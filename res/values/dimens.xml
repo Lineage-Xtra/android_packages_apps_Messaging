@@ -166,4 +166,7 @@
     <dimen name="directory_header_padding_bottom">8dp</dimen>
     <dimen name="directory_header_text_size">14sp</dimen>
 
+    <!-- Tablet / Large-Screen Two-Pane -->
+    <dimen name="tablet_list_pane_width">316dp</dimen>
+
 </resources>

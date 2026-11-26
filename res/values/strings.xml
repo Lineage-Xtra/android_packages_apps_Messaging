@@ -762,4 +762,9 @@
 
     <!-- The option to mark all as read -->
     <string name="action_mark_all_as_read">Mark all as read</string>
+
+    <!-- Empty state strings shown in the right detail pane on tablets/large screens -->
+    <string name="tablet_empty_detail_title">Select a conversation</string>
+    <string name="tablet_empty_detail_subtitle">Choose a conversation from the list or start a new chat.</string>
+    <string name="tablet_new_conversation">Start a chat</string>
 </resources>
