@@ -22,9 +22,11 @@
     android:orientation="horizontal"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp"
-    android:background="?android:attr/selectableItemBackground">
+    android:minHeight="64dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
+    android:paddingEnd="16dp"
+    android:background="@drawable/ripple_conversation_list_item">
 
     <TextView
         style="@style/ContactListAlphabetHeader"
@@ -51,10 +53,10 @@
             android:id="@+id/contact_checkmark"
             android:layout_width="@dimen/contact_list_icon_size"
             android:layout_height="@dimen/contact_list_icon_size"
-            android:src="@drawable/ic_checkmark_circle_blue"
+            android:src="@drawable/ic_checkmark_circle_m3"
             android:visibility="gone"
             android:importantForAccessibility="no"
-        android:contentDescription="@null"/>
+            android:contentDescription="@null"/>
 
     </FrameLayout>
 

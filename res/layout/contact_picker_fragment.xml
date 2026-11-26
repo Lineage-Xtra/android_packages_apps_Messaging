@@ -19,6 +19,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/window_background"
     android:orientation="vertical">
 
     <androidx.appcompat.widget.Toolbar
@@ -26,13 +27,22 @@
         android:layout_height="wrap_content"
         android:layout_width="match_parent"
         android:minHeight="?attr/actionBarSize"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
         android:background="@color/window_background"
+        app:popupTheme="@style/BuglePopupThemeOverlay"
         app:theme="@style/BugleTheme">
 
         <com.android.messaging.ui.MaxHeightScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
+            android:layout_marginEnd="6dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:background="@drawable/bg_compose_pill"
             android:maxHeight="@dimen/compose_message_chips_view_max_height">
 
             <com.android.messaging.ui.contact.ContactRecipientAutoCompleteView
@@ -43,7 +53,9 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
                 android:minHeight="@dimen/compose_message_contacts_height"
-                android:popupBackground="@color/window_background"
+                android:background="@null"
+                android:popupBackground="@drawable/subject_editor_bubble"
+                android:dropDownVerticalOffset="4dp"
                 android:dropDownWidth="match_parent"
                 android:hint="@string/recipient_hint"
                 app:avatarPosition="start"

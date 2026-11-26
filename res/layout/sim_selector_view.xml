@@ -18,13 +18,18 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/sim_selector_background_gradient">
+    android:background="#52000000">
 
     <ListView
         android:id="@+id/sim_list"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
+        android:background="@drawable/bg_mediapicker_sheet_m3"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:clipToPadding="false"
+        android:elevation="8dp"
         android:divider="@null"
         android:dividerHeight="0px"
         android:visibility="gone" />

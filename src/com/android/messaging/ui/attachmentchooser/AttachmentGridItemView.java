@@ -17,11 +17,13 @@
 package com.android.messaging.ui.attachmentchooser;
 
 import android.content.Context;
+import android.graphics.Outline;
 import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.TouchDelegate;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
 
@@ -53,6 +55,14 @@ public class AttachmentGridItemView extends FrameLayout {
     protected void onFinishInflate() {
         super.onFinishInflate();
         mAttachmentViewContainer = findViewById(R.id.attachment_container);
+        final float radius = 16f * getResources().getDisplayMetrics().density;
+        setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(final View view, final Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+            }
+        });
+        setClipToOutline(true);
         mCheckBox = findViewById(R.id.checkbox);
         mCheckBox.setOnClickListener(v -> mHostInterface.onItemCheckedChanged(
                 AttachmentGridItemView.this, mAttachmentData));

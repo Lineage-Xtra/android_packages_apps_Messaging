@@ -21,6 +21,7 @@ import android.content.Context;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.widget.EditText;
 
 import androidx.annotation.NonNull;
@@ -50,12 +51,13 @@ public class EnterSelfPhoneNumberDialog extends DialogFragment {
     public Dialog onCreateDialog(final Bundle savedInstanceState) {
         final Context context = getActivity();
         final LayoutInflater inflater = LayoutInflater.from(context);
-        mEditText = (EditText) inflater.inflate(R.layout.enter_phone_number_view, null, false);
+        final View dialogView = inflater.inflate(R.layout.enter_phone_number_view, null, false);
+        mEditText = dialogView.findViewById(R.id.phone_number_edit_text);
 
-        final AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        final AlertDialog.Builder builder = new AlertDialog.Builder(context, R.style.AlertDialogTheme);
         builder.setTitle(R.string.enter_phone_number_title)
                 .setMessage(R.string.enter_phone_number_text)
-                .setView(mEditText)
+                .setView(dialogView)
                 .setNegativeButton(android.R.string.cancel, (dialog, button) -> dismiss())
                 .setPositiveButton(android.R.string.ok, (dialog, button) -> {
                     final String newNumber = mEditText.getText().toString();

@@ -17,6 +17,7 @@
 package com.android.messaging.ui;
 
 import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import android.text.TextUtils;
@@ -217,6 +218,12 @@ public class SnackBar {
         mActionTextView = mRootView.findViewById(R.id.snack_bar_action);
         mMessageView = mRootView.findViewById(R.id.snack_bar_message);
         mMessageWrapper = mRootView.findViewById(R.id.snack_bar_message_wrapper);
+
+        final GradientDrawable snackBg = new GradientDrawable();
+        snackBg.setColor(mContext.getResources().getColor(
+                R.color.surface_container_high, mContext.getTheme()));
+        snackBg.setCornerRadius(16f * mContext.getResources().getDisplayMetrics().density);
+        mSnackBarView.setBackground(snackBg);
 
         setUpButton();
         setUpTextLines();

@@ -1265,7 +1265,8 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
             return;
         }
         if (isReadyForDeleteAction()) {
-            final AlertDialog.Builder builder = new AlertDialog.Builder(getActivity())
+            final AlertDialog.Builder builder =
+                    new AlertDialog.Builder(getActivity(), R.style.AlertDialogTheme)
                     .setTitle(getResources().getQuantityString(
                             R.plurals.delete_messages_confirmation_dialog_title,
                             messageIds.size()))
@@ -1594,7 +1595,7 @@ public class ConversationFragment extends Fragment implements ConversationDataLi
             final ComposeMessageView composeMessageView, final String conversationId,
             final Activity activity, final boolean tooManyVideos) {
         final AlertDialog.Builder builder =
-                new AlertDialog.Builder(activity)
+                new AlertDialog.Builder(activity, R.style.AlertDialogTheme)
                     .setTitle(R.string.mms_attachment_limit_reached);
 
         if (sending) {

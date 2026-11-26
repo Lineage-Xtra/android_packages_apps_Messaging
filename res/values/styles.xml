@@ -54,6 +54,14 @@
         <item name="colorAccent">@color/lineage_accent</item>
         <item name="android:textColorHighlight">@color/text_highlight_color</item>
         <item name="actionBarStyle">@style/BugleActionBar</item>
+        <item name="popupTheme">@style/BuglePopupThemeOverlay</item>
+        <item name="actionBarPopupTheme">@style/BuglePopupThemeOverlay</item>
+        <item name="popupMenuStyle">@style/BuglePopupMenuStyle</item>
+        <item name="actionOverflowMenuStyle">@style/BugleOverflowMenuStyle</item>
+        <item name="listPopupWindowStyle">@style/BugleListPopupWindowStyle</item>
+        <item name="android:popupMenuStyle">@style/BuglePopupMenuStyle</item>
+        <item name="android:actionOverflowMenuStyle">@style/BugleOverflowMenuStyle</item>
+        <item name="android:listPopupWindowStyle">@style/BugleListPopupWindowStyle</item>
         <item name="alertDialogTheme">@style/AlertDialogTheme</item>
         <item name="preferenceTheme">@style/AppPreferenceThemeOverlay</item>
     </style>
@@ -86,15 +94,49 @@
 
     <style name="BugleTheme.DialogActivity" parent="@style/Theme.Material3.DayNight.Dialog">
         <item name="android:windowNoTitle">false</item>
-        <item name="android:windowBackground">@color/surface_container_high</item>
         <item name="colorPrimary">@color/primary_color</item>
         <item name="colorSurface">@color/surface_container_high</item>
         <item name="colorSurfaceContainerHigh">@color/surface_container_high</item>
+        <item name="colorBackgroundFloating">@color/surface_container_high</item>
+        <item name="android:colorBackgroundFloating">@color/surface_container_high</item>
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="android:dialogCornerRadius">28dp</item>
         <item name="android:elegantTextHeight">true</item>
+    </style>
+
+    <style name="BuglePopupThemeOverlay" parent="@style/ThemeOverlay.Material3">
+        <item name="colorSurface">@color/surface_container_high</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_container_high</item>
+        <item name="colorBackgroundFloating">@color/surface_container_high</item>
+        <item name="android:colorBackgroundFloating">@color/surface_container_high</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="popupMenuStyle">@style/BuglePopupMenuStyle</item>
+        <item name="actionOverflowMenuStyle">@style/BugleOverflowMenuStyle</item>
+        <item name="listPopupWindowStyle">@style/BugleListPopupWindowStyle</item>
+        <item name="android:popupMenuStyle">@style/BuglePopupMenuStyle</item>
+        <item name="android:actionOverflowMenuStyle">@style/BugleOverflowMenuStyle</item>
+        <item name="android:listPopupWindowStyle">@style/BugleListPopupWindowStyle</item>
+        <item name="android:dropDownListViewStyle">@style/DropDownListViewStyle</item>
+    </style>
+
+    <style name="BuglePopupMenuStyle" parent="@style/Widget.Material3.PopupMenu">
+        <item name="popupMenuBackground">@drawable/subject_editor_bubble</item>
+        <item name="android:popupBackground">@drawable/subject_editor_bubble</item>
+        <item name="android:popupElevation">6dp</item>
+    </style>
+
+    <style name="BugleOverflowMenuStyle" parent="@style/Widget.Material3.PopupMenu.Overflow">
+        <item name="popupMenuBackground">@drawable/subject_editor_bubble</item>
+        <item name="android:popupBackground">@drawable/subject_editor_bubble</item>
+        <item name="android:popupElevation">6dp</item>
+    </style>
+
+    <style name="BugleListPopupWindowStyle" parent="@style/Widget.Material3.PopupMenu.ListPopupWindow">
+        <item name="popupMenuBackground">@drawable/subject_editor_bubble</item>
+        <item name="android:popupBackground">@drawable/subject_editor_bubble</item>
+        <item name="android:popupElevation">6dp</item>
     </style>
 
     <style name="BugleTheme.ConversationListActivity" parent="BugleTheme">
@@ -200,6 +242,7 @@
     <style name="ContactListItem">
         <item name="android:textSize">@dimen/contact_list_text_size</item>
         <item name="android:textColor">@color/contact_list_text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:background">@null</item>
     </style>
 
@@ -209,7 +252,7 @@
         <item name="android:background">@null</item>
     </style>
 
-    <style name="ContactListItemDetailType">
+    <style name="ContactListItemDetailType" parent="ContactListItemDetail">
         <item name="android:paddingStart">12dp</item>
     </style>
 
@@ -225,9 +268,10 @@
     <style name="PagerTabHeader">
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:textColor">@color/tab_text_color</item>
-        <item name="android:textSize">@dimen/pager_tab_header_text_size</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:background">@null</item>
-        <item name="android:textStyle">bold</item>
     </style>
 
     <style name="ContactListAlphabetHeader">
@@ -384,12 +428,17 @@
 
     <style name="PeopleAndOptionsSectionHeader">
         <item name="android:textSize">@dimen/people_and_options_header_text_size</item>
-        <item name="android:textColor">@color/people_and_options_header_text</item>
+        <item name="android:textColor">@color/primary_color</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:background">@null</item>
     </style>
 
     <style name="DropDownListViewStyle" parent="Widget.AppCompat.ListView.DropDown">
-      <item name="android:dividerHeight">0dp</item>
+        <item name="android:divider">@null</item>
+        <item name="android:dividerHeight">0dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:clipToPadding">false</item>
     </style>
 
     <style name="ComposeMessageViewMessageBodySizeStyle">
@@ -441,6 +490,7 @@
     <style name="SimSelectorItem">
         <item name="android:textSize">@dimen/sim_selector_text_size</item>
         <item name="android:textColor">@color/sim_selector_text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:background">@null</item>
         <item name="android:layout_gravity">end</item>
     </style>
@@ -472,6 +522,7 @@
     <style name="SettingsListItem">
         <item name="android:textSize">@dimen/settings_list_text_size</item>
         <item name="android:textColor">@color/settings_list_text_primary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:background">@null</item>
     </style>
 
@@ -484,11 +535,10 @@
     <style name="GroupMmsSettingItem">
         <item name="android:textSize">@dimen/group_mms_setting_text_size</item>
         <item name="android:textColor">@color/group_mms_setting_text_color</item>
-        <item name="android:layout_marginLeft">20dp</item>
-        <item name="android:layout_marginRight">20dp</item>
-        <item name="android:layout_marginTop">16dp</item>
-        <item name="android:paddingStart">10dp</item>
-        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
         <item name="android:background">?android:attr/selectableItemBackground</item>
     </style>
 
@@ -618,7 +668,8 @@
         <item name="android:paddingTop">@dimen/directory_header_padding_top</item>
         <item name="android:paddingBottom">@dimen/directory_header_padding_bottom</item>
         <item name="android:textSize">@dimen/directory_header_text_size</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/primary_color</item>
     </style>
 
     <style name="AlertDialogTheme" parent="@style/ThemeOverlay.Material3.MaterialAlertDialog">

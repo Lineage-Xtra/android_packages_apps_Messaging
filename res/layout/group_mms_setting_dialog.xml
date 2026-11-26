@@ -18,20 +18,26 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
     android:orientation="vertical">
 
     <RadioButton
         android:id="@+id/disable_group_mms_button"
         style="@style/GroupMmsSettingItem"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:buttonTint="@color/primary_color"
         android:text="@string/disable_group_mms"/>
 
     <RadioButton
         android:id="@+id/enable_group_mms_button"
         style="@style/GroupMmsSettingItem"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:buttonTint="@color/primary_color"
         android:text="@string/enable_group_mms"/>
 
 </RadioGroup>

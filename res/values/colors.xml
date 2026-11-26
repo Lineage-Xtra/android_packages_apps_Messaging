@@ -85,7 +85,7 @@
 
     <color name="compose_contact_text">@color/text_primary</color>
     <color name="compose_contact_faint_text">@color/text_secondary</color>
-    <color name="compose_contact_divider">#22000000</color>
+    <color name="compose_contact_divider">@color/surface_container_high</color>
     <color name="contact_picker_tab_pressed">@color/primary_container</color>
     <color name="contact_picker_tab_underline">@color/primary_color</color>
     <color name="contact_list_alphabet_header">@color/primary_color</color>

@@ -49,7 +49,7 @@ public class ViewPagerTabStrip extends LinearLayout {
         int underlineColor = res.getColor(R.color.contact_picker_tab_underline, theme);
         int backgroundColor = res.getColor(R.color.action_bar_background_color, theme);
 
-        mSelectedUnderlinePaint = new Paint();
+        mSelectedUnderlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         mSelectedUnderlinePaint.setColor(underlineColor);
 
         setBackgroundColor(backgroundColor);
@@ -71,7 +71,7 @@ public class ViewPagerTabStrip extends LinearLayout {
     protected void onDraw(Canvas canvas) {
         int childCount = getChildCount();
 
-        // Thick colored underline below the current selection
+        // Rounded Material 3 primary-tab active indicator bar below the selected tab
         if (childCount > 0) {
             View selectedTitle = getChildAt(mIndexForSelection);
             int selectedLeft = selectedTitle.getLeft();
@@ -92,8 +92,14 @@ public class ViewPagerTabStrip extends LinearLayout {
             }
 
             int height = getHeight();
-            canvas.drawRect(selectedLeft, height - mSelectedUnderlineThickness,
-                    selectedRight, height, mSelectedUnderlinePaint);
+            final float indicatorInset = 24f * getResources().getDisplayMetrics().density;
+            final float left = Math.min(selectedLeft + indicatorInset,
+                    (selectedLeft + selectedRight) * 0.5f - mSelectedUnderlineThickness);
+            final float right = Math.max(selectedRight - indicatorInset,
+                    (selectedLeft + selectedRight) * 0.5f + mSelectedUnderlineThickness);
+            final float radius = mSelectedUnderlineThickness * 0.5f;
+            canvas.drawRoundRect(left, height - mSelectedUnderlineThickness,
+                    right, height, radius, radius, mSelectedUnderlinePaint);
         }
     }
 

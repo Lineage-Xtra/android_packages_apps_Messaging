@@ -15,8 +15,21 @@
     limitations under the License.
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/chips_dropdown_background_activated"
-          android:state_activated="true"/>
-    <item android:drawable="@color/chips_dropdown_background_pressed" android:state_pressed="true"/>
-    <item android:drawable="@color/window_background"/>
+    <item android:state_activated="true">
+        <inset android:insetLeft="6dp" android:insetRight="6dp" android:insetTop="2dp" android:insetBottom="2dp">
+            <shape android:shape="rectangle">
+                <solid android:color="@color/chips_dropdown_background_activated" />
+                <corners android:radius="14dp" />
+            </shape>
+        </inset>
+    </item>
+    <item android:state_pressed="true">
+        <inset android:insetLeft="6dp" android:insetRight="6dp" android:insetTop="2dp" android:insetBottom="2dp">
+            <shape android:shape="rectangle">
+                <solid android:color="@color/chips_dropdown_background_pressed" />
+                <corners android:radius="14dp" />
+            </shape>
+        </inset>
+    </item>
+    <item android:drawable="@android:color/transparent" />
 </selector>

@@ -40,5 +40,5 @@
   <View
       android:layout_width="match_parent"
       android:layout_height="1dp"
-      android:background="#d2d2d2"/>
+      android:background="@color/people_and_options_list_divider"/>
 </LinearLayout>

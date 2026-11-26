@@ -39,9 +39,9 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.AbsListView;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.core.view.ViewGroupCompat;
 import androidx.fragment.app.Fragment;
 import androidx.loader.app.LoaderManager;

@@ -30,6 +30,7 @@
         android:minHeight="@dimen/action_bar_height"
         android:background="@color/window_background"
         android:elevation="0dp"
+        app:popupTheme="@style/BuglePopupThemeOverlay"
         app:contentInsetStartWithNavigation="0dp"
         app:navigationIconTint="@color/text_primary" />
 

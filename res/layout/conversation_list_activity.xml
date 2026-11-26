@@ -28,6 +28,7 @@
         android:layout_height="@dimen/action_bar_height"
         android:background="@color/contextual_action_bar_background_color"
         android:visibility="gone"
+        app:popupTheme="@style/BuglePopupThemeOverlay"
         app:titleTextColor="@color/text_primary"
         app:navigationIconTint="@color/text_primary" />
 

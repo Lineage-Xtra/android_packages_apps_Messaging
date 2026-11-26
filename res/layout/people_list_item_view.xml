@@ -20,7 +20,9 @@
     android:orientation="horizontal"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp"
-    android:background="?android:attr/selectableItemBackground"
+    android:minHeight="64dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
+    android:paddingEnd="16dp"
+    android:background="@drawable/ripple_conversation_list_item"
     style="@style/PeopleListItemViewStyle" />

@@ -15,16 +15,30 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-<EditText
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingTop="16dp"
     android:paddingStart="24dp"
     android:paddingEnd="24dp"
-    android:singleLine="true"
-    android:maxLines="1"
-    android:hint="@string/enter_phone_number_hint"
-    android:inputType="number|phone"
-    />
+    android:paddingTop="16dp"
+    android:paddingBottom="8dp">
+
+    <EditText
+        android:id="@+id/phone_number_edit_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:background="@drawable/bg_compose_pill"
+        android:textColor="@color/text_primary"
+        android:textColorHint="@color/text_secondary"
+        android:singleLine="true"
+        android:maxLines="1"
+        android:hint="@string/enter_phone_number_hint"
+        android:inputType="number|phone" />
+
+</FrameLayout>
