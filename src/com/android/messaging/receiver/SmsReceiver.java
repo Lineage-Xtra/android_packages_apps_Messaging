@@ -164,7 +164,7 @@ public final class SmsReceiver extends BroadcastReceiver {
                 NotificationsUtil.DEFAULT_CHANNEL_ID);
         builder.setContentTitle(resources.getString(R.string.secondary_user_new_message_title))
                 .setTicker(resources.getString(R.string.secondary_user_new_message_ticker))
-                .setSmallIcon(R.drawable.ic_sms_light)
+                .setSmallIcon(R.drawable.ic_message)
         // Returning PRIORITY_HIGH causes L to put up a HUD notification. Without it, the ticker
         // isn't displayed.
                 .setPriority(Notification.PRIORITY_HIGH)

@@ -119,7 +119,7 @@ public abstract class MessageNotificationState extends NotificationState {
 
     @Override
     public int getIcon() {
-        return R.drawable.ic_sms_light;
+        return R.drawable.ic_message;
     }
 
     @Override
@@ -374,11 +374,6 @@ public abstract class MessageNotificationState extends NotificationState {
                         convInfo.mTotalMessageCount, Lists.newArrayList(convInfo));
                 mChildren.add(new BundledMessageNotificationState(list, i));
             }
-        }
-
-        @Override
-        public int getIcon() {
-            return R.drawable.ic_sms_multi_light;
         }
 
         @Override
