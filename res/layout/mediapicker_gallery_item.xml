@@ -41,7 +41,7 @@
         <ImageView
             android:layout_width="28dp"
             android:layout_height="28dp"
-            android:src="@drawable/ic_image_light"
+            android:src="@drawable/ic_image_search_m3"
             app:tint="@color/on_secondary_container"
             android:importantForAccessibility="no" />
 
