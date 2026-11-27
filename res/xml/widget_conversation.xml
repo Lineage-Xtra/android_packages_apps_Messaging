@@ -20,10 +20,14 @@
     android:minResizeHeight="110dp"
     android:minWidth="180dp"
     android:minHeight="180dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="3"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_conversation"
+    android:previewLayout="@layout/widget_conversation"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen|keyguard"
+    android:widgetFeatures="reconfigurable"
     android:previewImage="@drawable/messenger_widget_conversation_preview"
     android:configure="com.android.messaging.ui.WidgetPickConversationActivity">
 </appwidget-provider>

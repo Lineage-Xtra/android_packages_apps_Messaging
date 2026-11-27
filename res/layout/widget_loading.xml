@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Copyright (C) 2015 The Android Open Source Project
+    Copyright (C) 2026 The LineageOS Project
 
     Licensed under the Apache License, Version 2.0 (the "License");
     you may not use this file except in compliance with the License.
@@ -19,13 +20,17 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_loading"
     android:layout_width="match_parent"
-    android:layout_height="64sp" >
+    android:layout_height="56dp"
+    android:background="@drawable/widget_item_background">
+
     <TextView
         android:id="@+id/loading_text"
         style="@style/WidgetLoading"
         android:layout_height="match_parent"
         android:layout_width="match_parent"
+        android:layout_marginStart="0dp"
         android:gravity="center"
-        android:textColor="@android:color/black"
-        android:textSize="12sp" />
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/widget_secondary_text_color"
+        android:textSize="13sp" />
 </FrameLayout>

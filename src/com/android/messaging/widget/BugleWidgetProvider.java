@@ -19,6 +19,7 @@ package com.android.messaging.widget;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -92,7 +93,9 @@ public class BugleWidgetProvider extends BaseWidgetProvider {
                 null /*conversationId*/, WIDGET_CONVERSATION_REQUEST_CODE);
         remoteViews.setPendingIntentTemplate(R.id.conversation_list, clickIntent);
 
-        AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, remoteViews);
+        final AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
+        appWidgetManager.updateAppWidget(appWidgetId, remoteViews);
+        appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.conversation_list);
     }
 
     /*
@@ -101,7 +104,12 @@ public class BugleWidgetProvider extends BaseWidgetProvider {
      */
     public static void notifyConversationListChanged(final Context context) {
         LogUtil.v(TAG, "notifyConversationListChanged");
-        final Intent intent = new Intent(ACTION_NOTIFY_CONVERSATIONS_CHANGED);
-        context.sendBroadcast(intent);
+        final AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
+        final int[] appWidgetIds = appWidgetManager.getAppWidgetIds(
+                new ComponentName(context, BugleWidgetProvider.class));
+        if (appWidgetIds != null && appWidgetIds.length > 0) {
+            appWidgetManager.notifyAppWidgetViewDataChanged(
+                    appWidgetIds, R.id.conversation_list);
+        }
     }
 }

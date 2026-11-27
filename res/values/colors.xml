@@ -170,12 +170,14 @@
 
     <color name="contact_picker_button_text_color">@color/primary_color</color>
 
-    <color name="widget_text_color">#424242</color>
-    <color name="widget_incoming_text_color">@android:color/white</color>
-    <color name="widget_outgoing_text_color">#424242</color>
-    <color name="widget_background_color">#ffffff</color>
+    <color name="widget_text_color">@color/text_primary</color>
+    <color name="widget_secondary_text_color">@color/text_secondary</color>
+    <color name="widget_incoming_text_color">@color/message_text_color_incoming</color>
+    <color name="widget_outgoing_text_color">@color/message_text_color_outgoing</color>
+    <color name="widget_background_color">@color/window_background</color>
+    <color name="widget_card_background_color">@color/surface_container_lowest</color>
     <color name="ripple_material_light">#1F000000</color>
-    <color name="widget_conversation_title_color">#FFFFFF</color>
+    <color name="widget_conversation_title_color">@color/text_primary</color>
 
     <color name="fastscroll_track_color">#1e000000</color>
     <color name="fastscroll_thumb_color">#42000000</color>

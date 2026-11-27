@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Copyright (C) 2015 The Android Open Source Project
-    Copyright (C) 2024-2025 The LineageOS Project
+    Copyright (C) 2024-2026 The LineageOS Project
 
     Licensed under the Apache License, Version 2.0 (the "License");
     you may not use this file except in compliance with the License.
@@ -21,14 +21,17 @@
     android:id="@+id/widget_conversation_list_item"
     android:layout_width="match_parent"
     style="@style/WidgetConversationListItemStyle"
-    android:paddingStart="8dip"
-    android:paddingEnd="8dip" >
+    android:paddingStart="16dp"
+    android:paddingEnd="18dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp">
 
     <FrameLayout
         android:id="@+id/avatarFrame"
         android:layout_centerVertical="true"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content">
+
         <ImageView
             android:id="@+id/avatarView"
             style="@style/WidgetConversationListItemAvatar"
@@ -38,6 +41,7 @@
             android:scaleType="fitXY"
             android:importantForAccessibility="no"
             android:contentDescription="@null" />
+
         <ImageView
             android:id="@+id/conversation_failed_status_icon"
             android:layout_width="wrap_content"
@@ -46,7 +50,7 @@
             android:src="@drawable/ic_failed_status_red"
             android:visibility="gone"
             android:importantForAccessibility="no"
-            android:contentDescription="@null"/>
+            android:contentDescription="@null" />
     </FrameLayout>
 
     <LinearLayout
@@ -54,80 +58,76 @@
         android:orientation="vertical"
         style="@style/WidgetConversationListItemBody"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" >
+        android:layout_height="wrap_content">
 
-        <RelativeLayout
+        <LinearLayout
+            android:orientation="horizontal"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" >
-
-            <LinearLayout
-                android:orientation="horizontal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dip"
-                android:layout_alignParentTop="true"
-                android:gravity="center_vertical"
-                android:background="@android:color/transparent">
-                <TextView android:id="@+id/from"
-                    style="@style/WidgetConversationListItemFrom"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:textAppearance="?android:attr/textAppearanceMediumInverse"
-                    android:singleLine="true"
-                    android:textSize="18sp"
-                    android:textColor="@color/widget_text_color"
-                    android:ellipsize="marquee"  />
-
-                <TextView android:id="@+id/date"
-                    style="@style/WidgetConversationListItemDate"
-                    android:paddingTop="4dp"
-                    android:textSize="12sp"
-                    android:layout_height="wrap_content"
-                    android:layout_width="wrap_content"
-                    android:textAppearance="?android:attr/textAppearanceSmallInverse"
-                    android:singleLine="true"
-                    android:textColor="@color/widget_text_color" />
-            </LinearLayout>
-        </RelativeLayout>
-
-        <TextView android:id="@+id/snippet"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textAppearance="?android:attr/textAppearanceSmallInverse"
-            android:maxLines="2"
-            android:textSize="13sp"
-            android:layout_marginBottom="5dip"
-            android:layout_alignParentBottom="true"
-            android:textColor="@color/widget_text_color"
-            android:ellipsize="end" />
+            android:gravity="center_vertical"
+            android:background="@android:color/transparent">
 
-        <LinearLayout android:id="@+id/errorBlock"
-            android:orientation="vertical"
-            android:layout_alignParentBottom="true"
-            android:visibility="gone"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" >
-
-            <TextView android:id="@+id/errorSnippet"
-                android:layout_width="wrap_content"
+            <TextView
+                android:id="@+id/from"
+                style="@style/WidgetConversationListItemFrom"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:textAppearance="?android:attr/textAppearanceSmallInverse"
-                android:maxLines="1"
-                android:textSize="13sp"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:singleLine="true"
+                android:textSize="16sp"
                 android:textColor="@color/widget_text_color"
                 android:ellipsize="end" />
 
-            <TextView android:id="@+id/errorText"
+            <TextView
+                android:id="@+id/date"
+                style="@style/WidgetConversationListItemDate"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif"
+                android:layout_height="wrap_content"
+                android:layout_width="wrap_content"
+                android:singleLine="true"
+                android:textColor="@color/widget_secondary_text_color" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/snippet"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:maxLines="2"
+            android:textSize="13sp"
+            android:fontFamily="sans-serif"
+            android:textColor="@color/widget_secondary_text_color"
+            android:ellipsize="end" />
+
+        <LinearLayout
+            android:id="@+id/errorBlock"
+            android:orientation="vertical"
+            android:layout_marginTop="2dp"
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:id="@+id/errorSnippet"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textAppearance="?android:attr/textAppearanceSmallInverse"
-                android:maxLines="2"
+                android:maxLines="1"
                 android:textSize="13sp"
-                android:layout_marginBottom="5dip"
-                android:textColor="@color/conversation_list_error"
+                android:fontFamily="sans-serif"
+                android:textColor="@color/widget_secondary_text_color"
                 android:ellipsize="end" />
 
+            <TextView
+                android:id="@+id/errorText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="@color/conversation_list_error"
+                android:ellipsize="end" />
         </LinearLayout>
     </LinearLayout>
 </RelativeLayout>

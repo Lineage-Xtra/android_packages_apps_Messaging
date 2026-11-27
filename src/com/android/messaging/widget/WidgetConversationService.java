@@ -212,10 +212,8 @@ public class WidgetConversationService extends RemoteViewsService {
                 boolean includeAvatar = options.getInt(BugleWidgetProvider.WIDGET_SIZE_KEY)
                         == BugleWidgetProvider.SIZE_LARGE;
 
-                // Show the avatar (and shadow) when grande size, otherwise hide it.
+                // Show the avatar when grande size, otherwise hide it.
                 remoteViews.setViewVisibility(R.id.avatarView, includeAvatar ?
-                        View.VISIBLE : View.GONE);
-                remoteViews.setViewVisibility(R.id.avatarShadow, includeAvatar ?
                         View.VISIBLE : View.GONE);
 
                 final Uri avatarUri = AvatarUriUtil.createAvatarUri(

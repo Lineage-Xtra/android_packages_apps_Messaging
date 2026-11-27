@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Copyright (C) 2015 The Android Open Source Project
-    Copyright (C) 2025 The LineageOS Project
+    Copyright (C) 2025-2026 The LineageOS Project
 
     Licensed under the Apache License, Version 2.0 (the "License");
     you may not use this file except in compliance with the License.
@@ -22,45 +22,55 @@
     android:layout_height="match_parent"
     android:padding="@dimen/widget_margin"
     android:orientation="vertical">
+
     <LinearLayout
-        android:id="@+id/widget_header"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/widget_header_height"
-        android:orientation="horizontal"
-        android:paddingStart="8dip"
-        android:background="@drawable/widget_top_background"
-        android:gravity="center_vertical">
-        <TextView
-            android:id="@+id/widget_label"
-            style="@style/WidgetTitle"
-            android:layout_height="wrap_content"
-            android:layout_width="0dip"
-            android:layout_weight = "1"
-            android:contentDescription="@string/widget_title_content_description"
-            android:freezesText="true" />
-        <ImageButton
-            android:id="@+id/widget_compose"
-            style="@style/WidgetHeaderImage"
-            android:layout_width="@dimen/widget_header_new_conv_button_width"
-            android:layout_height="match_parent"
-            android:src="@drawable/ic_add_white"
-            android:background="?android:attr/selectableItemBackground"
-            android:contentDescription="@string/widget_new_conversation_content_description"
-            android:paddingEnd="8dip"
-            android:paddingBottom="4dip" />
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="@drawable/bg_widget_container_m3"
+        android:clipToOutline="true">
+
+        <LinearLayout
+            android:id="@+id/widget_header"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/widget_header_height"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="12dp"
+            android:background="@drawable/widget_top_background"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/widget_label"
+                style="@style/WidgetTitle"
+                android:layout_height="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/widget_title_content_description"
+                android:freezesText="true" />
+
+            <ImageButton
+                android:id="@+id/widget_compose"
+                style="@style/WidgetHeaderImage"
+                android:layout_width="@dimen/widget_header_new_conv_button_width"
+                android:layout_height="@dimen/widget_header_new_conv_button_width"
+                android:src="@drawable/ic_widget_add"
+                android:background="@drawable/bg_widget_icon_button_m3"
+                android:contentDescription="@string/widget_new_conversation_content_description"
+                android:scaleType="center" />
+        </LinearLayout>
+
+        <ListView
+            android:id="@+id/conversation_list"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:cacheColorHint="#00000000"
+            android:divider="@null"
+            android:dividerHeight="4dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="8dp"
+            android:clipToPadding="false"
+            android:background="@drawable/widget_bottom_background" />
     </LinearLayout>
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#aaaaaa"
-        android:importantForAccessibility="no"
-        android:contentDescription="@null" />
-    <ListView
-        android:id="@+id/conversation_list"
-        android:layout_width="match_parent"
-        android:layout_height="0dip"
-        android:layout_weight="1"
-        android:cacheColorHint="#00000000"
-        android:divider="@android:drawable/divider_horizontal_bright"
-        android:background="@drawable/widget_bottom_background" />
 </LinearLayout>

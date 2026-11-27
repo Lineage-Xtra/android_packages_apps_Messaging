@@ -20,8 +20,11 @@
     android:minResizeHeight="110dp"
     android:minWidth="250dp"
     android:minHeight="180dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_conversation_list"
+    android:previewLayout="@layout/widget_conversation_list"
     android:resizeMode="horizontal|vertical"
     android:previewImage="@drawable/messenger_widget_preview"
     android:widgetCategory="home_screen|keyguard">

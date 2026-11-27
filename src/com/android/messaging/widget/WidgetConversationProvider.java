@@ -149,7 +149,11 @@ public class WidgetConversationProvider extends BaseWidgetProvider {
             }
         }
 
-        AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, remoteViews);
+        final AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
+        appWidgetManager.updateAppWidget(appWidgetId, remoteViews);
+        if (isWidgetConfigured(appWidgetId)) {
+            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.message_list);
+        }
 
     }
 
@@ -159,9 +163,19 @@ public class WidgetConversationProvider extends BaseWidgetProvider {
      */
     public static void notifyMessagesChanged(final Context context, final String conversationId) {
         LogUtil.v(TAG, "notifyMessagesChanged");
-        final Intent intent = new Intent(ACTION_NOTIFY_MESSAGES_CHANGED);
-        intent.putExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID, conversationId);
-        context.sendBroadcast(intent);
+        final AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
+        final int[] appWidgetIds = appWidgetManager.getAppWidgetIds(
+                new ComponentName(context, WidgetConversationProvider.class));
+        if (appWidgetIds == null || appWidgetIds.length == 0) {
+            return;
+        }
+        for (final int widgetId : appWidgetIds) {
+            final String widgetConvId =
+                    WidgetPickConversationActivity.getConversationIdPref(widgetId);
+            if (conversationId == null || TextUtils.equals(conversationId, widgetConvId)) {
+                appWidgetManager.notifyAppWidgetViewDataChanged(widgetId, R.id.message_list);
+            }
+        }
     }
 
     /*

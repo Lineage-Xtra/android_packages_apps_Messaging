@@ -137,9 +137,9 @@
     <dimen name="conversation_bubble_width_snap">20dp</dimen>
 
     <!-- Widget -->
-    <dimen name="widget_margin">8dp</dimen>
-    <dimen name="widget_header_height">48dp</dimen>
-    <dimen name="widget_header_new_conv_button_width">48dp</dimen>
+    <dimen name="widget_margin">4dp</dimen>
+    <dimen name="widget_header_height">56dp</dimen>
+    <dimen name="widget_header_new_conv_button_width">40dp</dimen>
     <dimen name="widget_conversation_title_size">18sp</dimen>
 
     <dimen name="attachment_grid_image_cell_size">110dp</dimen>
