@@ -18,6 +18,8 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="@dimen/attachment_grid_image_cell_size"
+    android:background="@drawable/bg_attachment_grid_item_m3"
+    android:clipToOutline="true"
     android:clickable="true">
 
     <FrameLayout
@@ -28,7 +30,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="?android:attr/selectableItemBackground" />
+        android:background="@drawable/ripple_attachment_grid_m3" />
 
     <CheckBox
         android:id="@+id/checkbox"

@@ -20,9 +20,9 @@
     android:orientation="horizontal"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="64dp"
-    android:paddingTop="10dp"
-    android:paddingBottom="10dp"
-    android:paddingEnd="16dp"
-    android:background="@drawable/ripple_conversation_list_item"
-    style="@style/PeopleListItemViewStyle" />
+    android:minHeight="72dp"
+    android:paddingStart="28dp"
+    android:paddingEnd="28dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="14dp"
+    android:background="@drawable/bg_list_card_m3" />

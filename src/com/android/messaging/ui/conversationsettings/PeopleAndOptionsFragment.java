@@ -305,9 +305,11 @@ public class PeopleAndOptionsFragment extends Fragment
                         R.layout.people_and_options_section_header, parentView, false);
             }
             final TextView text = view.findViewById(R.id.header_text);
-            final View divider = view.findViewById(R.id.divider);
             text.setText(mHeaderResId);
-            divider.setVisibility(mNeedDivider ? View.VISIBLE : View.GONE);
+            final int topPad = Math.round(
+                    (mNeedDivider ? 18 : 8) * getResources().getDisplayMetrics().density);
+            text.setPaddingRelative(
+                    text.getPaddingStart(), topPad, text.getPaddingEnd(), text.getPaddingBottom());
             return view;
         }
     }

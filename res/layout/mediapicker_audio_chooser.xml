@@ -69,13 +69,14 @@
 
             <ImageView
                 android:id="@+id/record_button_visual"
-                android:layout_width="70dp"
-                android:layout_height="70dp"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
                 android:layout_margin="30dp"
                 android:layout_gravity="center"
                 android:scaleType="center"
                 android:src="@drawable/ic_mp_audio_mic"
                 android:background="@drawable/audio_record_control_button_background"
+                app:tint="@color/on_primary_container"
                 android:importantForAccessibility="no"
                 android:contentDescription="@null" />
         </FrameLayout>

@@ -110,7 +110,7 @@
 
     <dimen name="message_body_size_text_size">12sp</dimen>
 
-    <dimen name="vcard_detail_group_indicator_width">40dp</dimen>
+    <dimen name="vcard_detail_group_indicator_width">56dp</dimen>
     <dimen name="mms_indicator_size">12sp</dimen>
     <dimen name="list_empty_text_size">14sp</dimen>
     <dimen name="list_empty_text_top_margin">20dp</dimen>

@@ -17,7 +17,6 @@
 
 package com.android.messaging.ui;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -27,6 +26,7 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
 
 import com.android.messaging.Factory;
 import com.android.messaging.R;
@@ -38,7 +38,7 @@ import com.android.messaging.util.UiUtils;
  * to grant permissions. However, the OS may not actually prompt the user if the user had
  * previously checked the "Never ask again" checkbox while denying the required permissions.
  */
-public class PermissionCheckActivity extends Activity {
+public class PermissionCheckActivity extends AppCompatActivity {
     private static final int REQUIRED_PERMISSIONS_REQUEST_CODE = 1;
     private static final long AUTOMATED_RESULT_THRESHOLD_MILLLIS = 250;
     private static final String PACKAGE_URI_PREFIX = "package:";
@@ -54,7 +54,7 @@ public class PermissionCheckActivity extends Activity {
         }
 
         setContentView(R.layout.permission_check_activity);
-        UiUtils.setStatusBarColor(this, getColor(R.color.permission_check_activity_background));
+        UiUtils.setStatusBarColor(this, getColor(R.color.window_background));
 
         findViewById(R.id.exit).setOnClickListener(view -> finish());
 
